@@ -41,14 +41,14 @@ function fixture(
     const executable = executableOverride
       ? yield* executableOverride(root, path.join(root, "home"))
       : formula
-        ? path.join(root, "Cellar", formula, "2.0.20", "bin", "opencode")
-        : path.join(modules, ...name.split("/"), "bin", "opencode")
+        ? path.join(root, "Cellar", formula, "2.0.20", "bin", "humus")
+        : path.join(modules, ...name.split("/"), "bin", "humus")
     yield* fs.makeDirectory(path.dirname(executable), { recursive: true })
     yield* fs.writeFileString(executable, "binary")
     if (!formula && !executableOverride)
       yield* fs.writeFileString(
         path.join(modules, ...name.split("/"), "package.json"),
-        JSON.stringify({ name, bin: { opencode: "bin/opencode" } }),
+        JSON.stringify({ name, bin: { humus: "bin/humus" } }),
       )
     const requests: string[] = []
     // The updater uses global fetch; scope this replacement to each install test.
@@ -130,7 +130,7 @@ function fixture(
               // Successful installs replace the running copy, which the updater verifies afterwards.
               const installed = args.find((arg) => arg.startsWith(`${name}@`))?.slice(name.length + 1)
               if (!formula && !executableOverride && installed && (result.exitCode ?? 0) === 0)
-                writeFileSync(manifest, JSON.stringify({ name, version: installed, bin: { opencode: "bin/opencode" } }))
+                writeFileSync(manifest, JSON.stringify({ name, version: installed, bin: { humus: "bin/humus" } }))
               return Effect.succeed({
                 command: command.command,
                 exitCode: 0,
@@ -201,13 +201,13 @@ const installed = (directory: string[], npm = false) =>
         yield* fs.makeDirectory(pkg, { recursive: true })
         yield* fs.writeFileString(
           path.join(pkg, "package.json"),
-          JSON.stringify({ name: "@opencode/cli", version: "2.2.7", bin: { opencode: "bin/opencode" } }),
+          JSON.stringify({ name: "@opencode/cli", version: "2.2.7", bin: { humus: "bin/humus" } }),
         )
         if (npm) {
           yield* fs.makeDirectory(path.join(root, "bin"), { recursive: true })
           yield* fs.writeFileString(path.join(root, "bin", "npm"), "npm")
         }
-        return path.join(pkg, "bin", "opencode")
+        return path.join(pkg, "bin", "humus")
       }),
   )
 const npmGlobal = ["lib", "node_modules", "@opencode", "cli"]
@@ -670,7 +670,7 @@ unix("curl method detection resolves symlinked home directories", () =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem
           const realHome = path.join(root, "real-home")
-          const bin = path.join(realHome, ".opencode", "bin", "opencode")
+          const bin = path.join(realHome, ".opencode", "bin", "humus")
           yield* fs.makeDirectory(path.dirname(bin), { recursive: true })
           yield* fs.symlink(realHome, home)
           return bin

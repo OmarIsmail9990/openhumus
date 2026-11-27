@@ -129,28 +129,28 @@ test("global --server and --standalone flags parse in any position for server-co
 
   const url = "http://127.0.0.1:43210"
   const serverCases: ReadonlyArray<readonly [ReadonlyArray<string>, string]> = [
-    [["--server", url, "session", "list"], "opencode session list"],
-    [["session", "--server", url, "list"], "opencode session list"],
-    [["session", "list", "--server", url], "opencode session list"],
-    [["session", "--server", url, "delete", "ses_123"], "opencode session delete"],
-    [["--server", url, "plugin", "list"], "opencode plugin list"],
-    [["plugin", "--server", url, "list"], "opencode plugin list"],
-    [["plugin", "list", "--server", url], "opencode plugin list"],
-    [["plugin", "--server", url, "check"], "opencode plugin check"],
-    [["plugin", "--server", url, "update"], "opencode plugin update"],
-    [["--server", url, "mcp", "list"], "opencode mcp list"],
-    [["mcp", "--server", url, "list"], "opencode mcp list"],
-    [["mcp", "list", "--server", url], "opencode mcp list"],
-    [["mcp", "--server", url, "auth", "linear"], "opencode mcp auth"],
-    [["mcp", "--server", url, "logout", "linear"], "opencode mcp logout"],
-    [["auth", "--server", url, "list"], "opencode auth list"],
-    [["debug", "--server", url, "config"], "opencode debug config"],
-    [["debug", "--server", url, "agents"], "opencode debug agents"],
-    [["debug", "--server", url, "heap-dump"], "opencode debug heap-dump"],
-    [["--server", url, "models"], "opencode models"],
-    [["models", "--server", url], "opencode models"],
-    [["--server", url, "run", "hello"], "opencode run"],
-    [["run", "hello", "--server", url], "opencode run"],
+    [["--server", url, "session", "list"], "humus session list"],
+    [["session", "--server", url, "list"], "humus session list"],
+    [["session", "list", "--server", url], "humus session list"],
+    [["session", "--server", url, "delete", "ses_123"], "humus session delete"],
+    [["--server", url, "plugin", "list"], "humus plugin list"],
+    [["plugin", "--server", url, "list"], "humus plugin list"],
+    [["plugin", "list", "--server", url], "humus plugin list"],
+    [["plugin", "--server", url, "check"], "humus plugin check"],
+    [["plugin", "--server", url, "update"], "humus plugin update"],
+    [["--server", url, "mcp", "list"], "humus mcp list"],
+    [["mcp", "--server", url, "list"], "humus mcp list"],
+    [["mcp", "list", "--server", url], "humus mcp list"],
+    [["mcp", "--server", url, "auth", "linear"], "humus mcp auth"],
+    [["mcp", "--server", url, "logout", "linear"], "humus mcp logout"],
+    [["auth", "--server", url, "list"], "humus auth list"],
+    [["debug", "--server", url, "config"], "humus debug config"],
+    [["debug", "--server", url, "agents"], "humus debug agents"],
+    [["debug", "--server", url, "heap-dump"], "humus debug heap-dump"],
+    [["--server", url, "models"], "humus models"],
+    [["models", "--server", url], "humus models"],
+    [["--server", url, "run", "hello"], "humus run"],
+    [["run", "hello", "--server", url], "humus run"],
   ]
 
   for (const [args, expectedPath] of serverCases) {
@@ -161,7 +161,7 @@ test("global --server and --standalone flags parse in any position for server-co
 
   captured.length = 0
   await runArgs(["session", "--standalone", "list"])
-  expect(captured).toEqual([{ path: "opencode session list", server: undefined, standalone: true }])
+  expect(captured).toEqual([{ path: "humus session list", server: undefined, standalone: true }])
 
   await expect(runArgs(["plugin", "add", "some-plugin", "--server", url])).rejects.toThrow()
   await expect(runArgs(["plugin", "remove", "some-plugin", "--server", url])).rejects.toThrow()

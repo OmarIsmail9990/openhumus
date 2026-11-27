@@ -109,8 +109,7 @@
       "name": "@opencode/cli",
       "version": "2.4.1",
       "bin": {
-        "opencode": "./bin/opencode.cjs",
-        "opencode2": "./bin/opencode2.cjs",
+        "humus": "./bin/humus.cjs",
       },
       "dependencies": {
         "@agentclientprotocol/sdk": "1.6.0",

@@ -90,7 +90,7 @@ export async function sandbox(env: Record<string, string> = {}): Promise<Sandbox
       XDG_STATE_HOME: paths.state,
       XDG_CACHE_HOME: paths.cache,
       TMPDIR: paths.tmp,
-      OPENCODE_CLI_NAME: "opencode",
+      OPENCODE_CLI_NAME: "humus",
       OPENCODE_DISABLE_AUTOUPDATE: "1",
       ...env,
     },
