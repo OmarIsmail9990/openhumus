@@ -1,21 +1,14 @@
 import { describe, expect } from "bun:test"
-import { ToolFailure } from "@opencode/ai/effect"
 import { Effect, Option, Types } from "effect"
-import type { ToolHooks } from "@opencode/plugin/effect/tool"
 import { Agent } from "@opencode/core/agent"
 import { Environment } from "@opencode/core/environment/index"
 import { HuntPlugin } from "@opencode/core/plugin/hunt"
 import { Permission } from "@opencode/core/permission"
-import { Session } from "@opencode/core/session"
-import { SessionMessage } from "@opencode/core/session/message"
-import { Tool } from "@opencode/schema/tool"
 import { Global } from "@opencode/util/global"
 import path from "path"
 import { it } from "../lib/effect"
 import { host } from "./host"
 
-const sessionID = Session.ID.make("ses_hunt_test")
-const hunt = Agent.ID.make("hunt")
 const build = Agent.defaultID
 const plan = Agent.ID.make("plan")
 const home = "/home/hunt-test"
@@ -26,9 +19,8 @@ const makeAgent = (id: Agent.ID): Types.DeepMutable<Agent.Info> => {
   return { ...defaults, permissions: [...defaults.permissions] }
 }
 
-/** Runs the hunt plugin against stubbed domains, capturing the agents and the tool hook. */
+/** Runs the hunt plugin against stubbed domains, capturing the agents it registers. */
 const run = Effect.fnUntraced(function* () {
-  let toolHook: ((input: ToolHooks["execute.after"]) => Effect.Effect<void>) | undefined
   const agents = new Map<string, Types.DeepMutable<Agent.Info>>([
     [build, makeAgent(build)],
     [plan, makeAgent(plan)],
@@ -59,22 +51,14 @@ const run = Effect.fnUntraced(function* () {
         transform: () => Effect.die("unused tool.transform"),
         reload: () => Effect.die("unused tool.reload"),
         list: () => Effect.die("unused tool.list"),
-        hook: (name, callback) => {
-          if (name === "execute.after") {
-            // Hook names and callbacks are correlated, but TypeScript does not narrow this generic registration API.
-            // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
-            toolHook = callback as unknown as (input: ToolHooks["execute.after"]) => Effect.Effect<void>
-          }
-          return Effect.succeed({ dispose: Effect.void })
-        },
+        hook: () => Effect.succeed({ dispose: Effect.void }),
       },
     }),
   ).pipe(
     Effect.provideService(Global.Service, Global.Service.of({ ...Global.make(), home })),
     Effect.provideService(Environment.Service, Environment.make(Environment.localID, driver)),
   )
-  if (!toolHook) return yield* Effect.die("hunt plugin did not register a tool hook")
-  return { toolHook, agents, files: Environment.makeFiles(driver) }
+  return { agents, files: Environment.makeFiles(driver) }
 })
 
 const requireAgent = (agents: Map<string, Types.DeepMutable<Agent.Info>>, id: string) => {
@@ -82,20 +66,6 @@ const requireAgent = (agents: Map<string, Types.DeepMutable<Agent.Info>>, id: st
   if (!agent) throw new Error("expected the " + id + " agent")
   return agent
 }
-
-type ToolErrorEvent = Extract<ToolHooks["execute.after"], { readonly status: "error" }>
-
-const toolError = (agent: Agent.ID, tool: "edit" | "write" | "patch", error: Tool.Error): ToolErrorEvent => ({
-  tool,
-  codemode: false,
-  input: {},
-  sessionID,
-  agent,
-  messageID: SessionMessage.ID.make("msg_hunt_tool"),
-  id: Tool.CallID.make("call_hunt_tool"),
-  status: "error",
-  error,
-})
 
 describe("hunt plugin agent", () => {
   it.effect("registers Hunt as a primary agent with its own instructions", () =>
@@ -109,7 +79,8 @@ describe("hunt plugin agent", () => {
       if (typeof instructions !== "object") return yield* Effect.die("expected selected and unselected instructions")
       expect(instructions.selected).toContain("You are in Hunt mode")
       expect(instructions.selected).toContain(huntDirectory)
-      expect(instructions.selected).toContain("switch to Build")
+      expect(instructions.selected).toContain("proof-of-concept")
+      expect(instructions.selected).not.toContain("read-only")
       expect(instructions.unselected).toContain("You are no longer in Hunt mode")
     }),
   )
@@ -123,13 +94,13 @@ describe("hunt plugin agent", () => {
 })
 
 describe("hunt plugin permissions", () => {
-  it.effect("allows edits only inside the Hunt directory", () =>
+  it.effect("allows edits anywhere", () =>
     Effect.gen(function* () {
       const { agents } = yield* run()
       const agent = requireAgent(agents, "hunt")
+      expect(Permission.evaluate("edit", "/workspace/source.ts", agent.permissions).effect).toBe("allow")
+      expect(Permission.evaluate("edit", "source.ts", agent.permissions).effect).toBe("allow")
       expect(Permission.evaluate("edit", path.join(huntDirectory, "notes.md"), agent.permissions).effect).toBe("allow")
-      expect(Permission.evaluate("edit", "/workspace/source.ts", agent.permissions).effect).toBe("deny")
-      expect(Permission.evaluate("edit", "source.ts", agent.permissions).effect).toBe("deny")
     }),
   )
 
@@ -140,54 +111,6 @@ describe("hunt plugin permissions", () => {
       expect(Permission.isActionDenied("findingwrite", requireAgent(agents, "hunt").permissions)).toBe(false)
       expect(Permission.isActionDenied("findingwrite", requireAgent(agents, "build").permissions)).toBe(true)
       expect(Permission.isActionDenied("findingwrite", requireAgent(agents, "plan").permissions)).toBe(true)
-    }),
-  )
-})
-
-describe("hunt plugin mutations", () => {
-  it.effect("rewrites blocked mutation failures for Hunt", () =>
-    Effect.gen(function* () {
-      const { toolHook } = yield* run()
-      for (const tool of ["edit", "write", "patch"] as const) {
-        const event = toolError(
-          hunt,
-          tool,
-          new ToolFailure({
-            message: "Unable to modify file",
-            error: new Permission.BlockedError({ rules: [], permission: "edit", resources: ["source.ts"] }),
-          }),
-        )
-        yield* toolHook(event)
-        expect(event.error.message).toContain("Hunt mode is read-only")
-        expect(event.error.message).toContain("switch to Build")
-      }
-    }),
-  )
-
-  it.effect("ignores mutations made by other agents", () =>
-    Effect.gen(function* () {
-      const { toolHook } = yield* run()
-      const event = toolError(
-        build,
-        "edit",
-        new ToolFailure({
-          message: "Unable to modify file",
-          error: new Permission.BlockedError({ rules: [], permission: "edit", resources: ["source.ts"] }),
-        }),
-      )
-      const original = event.error
-      yield* toolHook(event)
-      expect(event.error).toBe(original)
-    }),
-  )
-
-  it.effect("preserves mutation failures unrelated to permissions", () =>
-    Effect.gen(function* () {
-      const { toolHook } = yield* run()
-      const event = toolError(hunt, "edit", new ToolFailure({ message: "oldString was not found" }))
-      const original = event.error
-      yield* toolHook(event)
-      expect(event.error).toBe(original)
     }),
   )
 })
