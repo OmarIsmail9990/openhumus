@@ -58,7 +58,7 @@ test("the system theme follows a palette reply that arrives after the query", as
   }
 })
 
-test("names the new theme opencode and the previous one opencode-classic", async () => {
+test("keeps the opencode and opencode-classic themes selectable alongside humus", async () => {
   await using temporary = await tmpdir()
   const settings: Info = { theme: { name: "opencode" } }
   let config!: ReturnType<typeof useConfig>
@@ -111,7 +111,7 @@ test("names the new theme opencode and the previous one opencode-classic", async
   }
 })
 
-test("removing theme or theme.name from config reverts to opencode", async () => {
+test("removing theme or theme.name from config reverts to humus", async () => {
   await using temporary = await tmpdir()
   let settings: Info = { theme: { name: "gruvbox", mode: "light" } }
   let config!: ReturnType<typeof useConfig>

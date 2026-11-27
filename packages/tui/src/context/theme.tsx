@@ -307,7 +307,7 @@ const themeContext = createSimpleContext({
     })
 
     const available = themeSources
-    // "opencode2" was the first new theme's name before it became "opencode"; "opencode" is now the classic look.
+    // "opencode2" was the experimental name of the theme now published as "opencode"; it stays an alias for existing configs.
     const alias = (name: string) => (name === "opencode2" && !available().opencode2 ? "opencode" : name)
     const has = (name: string) => Boolean(name) && available()[alias(name)] !== undefined
 

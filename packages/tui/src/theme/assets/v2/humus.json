@@ -233,7 +233,7 @@
       "neutral": "$hue.gray"
     },
     "text": {
-      "selection": "$hue.blue.700",
+      "selection": "$text.base",
       "feedback": {
         "info": {
           "base": "$hue.blue.300"
@@ -241,7 +241,7 @@
       }
     },
     "background": {
-      "selection": "$hue.blue.500"
+      "selection": "$hue.blue.700"
     },
     "@dialog": {
       "background": {

@@ -53,7 +53,9 @@ export function Logo() {
   return (
     <box>
       {dimensions().height < 12 ? null : dimensions().width < 22 ? (
-        <For each={mark.right}>{(line) => <box flexDirection="row">{renderLine(line, accent(), true)}</box>}</For>
+        <For each={mark.right.slice(1)}>
+          {(line) => <box flexDirection="row">{renderLine(line, accent(), true)}</box>}
+        </For>
       ) : dimensions().width < 44 ? (
         <>
           <For each={logo.left.slice(1)}>
