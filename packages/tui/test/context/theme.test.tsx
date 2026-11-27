@@ -5,7 +5,7 @@ import { expect, test } from "bun:test"
 import { resolveThemeDocument } from "@opencode/theme/tui"
 import { ConfigProvider, useConfig, type Info } from "../../src/config"
 import { ThemeProvider, useTheme, useThemes } from "../../src/context/theme"
-import { getOpenCodeTheme, getOpenCodeClassicTheme } from "../../src/theme"
+import { getHumusTheme, getOpenCodeTheme, getOpenCodeClassicTheme } from "../../src/theme"
 import { emptyThemeSource, tmpdir } from "../fixture/fixture"
 import { TestTuiContexts } from "../fixture/tui-environment"
 import { createTuiResolvedConfig } from "../fixture/tui-runtime"
@@ -149,34 +149,34 @@ test("removing theme or theme.name from config reverts to opencode", async () =>
 
   try {
     await app.renderOnce()
-    const opencodeLight = resolveThemeDocument(getOpenCodeTheme(), "light").background.base
+    const humusLight = resolveThemeDocument(getHumusTheme(), "light").background.base
     expect(themes.selected).toBe("gruvbox")
     expect(themes.mode()).toBe("light")
-    expect(theme.background.base.equals(opencodeLight)).toBeFalse()
+    expect(theme.background.base.equals(humusLight)).toBeFalse()
 
-    // Removing theme.name reverts to opencode while preserving pinned mode.
+    // Removing theme.name reverts to humus while preserving pinned mode.
     await config.update((draft) => {
       delete draft.theme?.name
     })
     await app.renderOnce()
-    expect(themes.selected).toBe("opencode")
+    expect(themes.selected).toBe("humus")
     expect(themes.mode()).toBe("light")
-    expect(theme.background.base.equals(opencodeLight)).toBeTrue()
+    expect(theme.background.base.equals(humusLight)).toBeTrue()
 
-    // Re-applying a theme and removing the entire theme block also reverts to opencode.
+    // Re-applying a theme and removing the entire theme block also reverts to humus.
     await config.update((draft) => {
       draft.theme = { name: "gruvbox", mode: "light" }
     })
     await app.renderOnce()
     expect(themes.selected).toBe("gruvbox")
-    expect(theme.background.base.equals(opencodeLight)).toBeFalse()
+    expect(theme.background.base.equals(humusLight)).toBeFalse()
 
     await config.update((draft) => {
       delete draft.theme
     })
     await app.renderOnce()
-    expect(themes.selected).toBe("opencode")
-    expect(theme.background.base.equals(opencodeLight)).toBeTrue()
+    expect(themes.selected).toBe("humus")
+    expect(theme.background.base.equals(humusLight)).toBeTrue()
   } finally {
     app.renderer.destroy()
   }

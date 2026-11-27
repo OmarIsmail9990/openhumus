@@ -3,11 +3,12 @@ import { For, type JSX } from "solid-js"
 import { useTerminalDimensions } from "@opentui/solid"
 import { useTheme } from "../context/theme"
 import { tint } from "../theme/color"
-import { go, logo } from "../logo"
+import { logo, mark } from "../logo"
 
 export function Logo() {
   const theme = useTheme()
   const dimensions = useTerminalDimensions()
+  const accent = () => theme.hue.accent[400]
 
   const renderLine = (line: string, fg: RGBA, bold: boolean): JSX.Element[] => {
     const shadow = tint(theme.background.base, fg, 0.25)
@@ -52,24 +53,20 @@ export function Logo() {
   return (
     <box>
       {dimensions().height < 12 ? null : dimensions().width < 22 ? (
-        <For each={go.right.slice(1)}>
-          {(line) => <box flexDirection="row">{renderLine(line, theme.text.base, true)}</box>}
-        </For>
+        <For each={mark.right}>{(line) => <box flexDirection="row">{renderLine(line, accent(), true)}</box>}</For>
       ) : dimensions().width < 44 ? (
         <>
           <For each={logo.left.slice(1)}>
             {(line) => <box flexDirection="row">{renderLine(line, theme.text.muted, false)}</box>}
           </For>
-          <For each={logo.right}>
-            {(line) => <box flexDirection="row">{renderLine(line, theme.text.base, true)}</box>}
-          </For>
+          <For each={logo.right}>{(line) => <box flexDirection="row">{renderLine(line, accent(), true)}</box>}</For>
         </>
       ) : (
         <For each={logo.left}>
           {(line, index) => (
             <box flexDirection="row" gap={1}>
               <box flexDirection="row">{renderLine(line, theme.text.muted, false)}</box>
-              <box flexDirection="row">{renderLine(logo.right[index()], theme.text.base, true)}</box>
+              <box flexDirection="row">{renderLine(logo.right[index()], accent(), true)}</box>
             </box>
           )}
         </For>

@@ -3,6 +3,9 @@ import { logo } from "../logo"
 const reset = "\x1b[0m"
 const bold = "\x1b[1m"
 const dim = "\x1b[90m"
+const accent = "\x1b[38;5;33m"
+const accentShadow = "\x1b[38;5;18m"
+const accentShadowBg = "\x1b[48;5;18m"
 
 function wordmark(pad = "") {
   const draw = (line: string, fg: string, shadow: string, bg: string) =>
@@ -18,7 +21,7 @@ function wordmark(pad = "") {
 
   return logo.left.map((line, index) => {
     const left = draw(line, dim, "\x1b[38;5;235m", "\x1b[48;5;235m")
-    const right = draw(logo.right[index] ?? "", reset, "\x1b[38;5;238m", "\x1b[48;5;238m")
+    const right = draw(logo.right[index] ?? "", accent, accentShadow, accentShadowBg)
     return `${pad}${left} ${right}`
   })
 }
@@ -33,10 +36,10 @@ export function epilogue(input: { readonly session?: SessionEpilogue; readonly u
     ...wordmark("  "),
     "",
     ...(input.updatedVersion
-      ? [`  ${dim}Run ${reset}${bold}opencode${reset}${dim} to use ${reset}${bold}${input.updatedVersion}${reset}`, ""]
+      ? [`  ${dim}Run ${reset}${bold}humus${reset}${dim} to use ${reset}${bold}${input.updatedVersion}${reset}`, ""]
       : []),
     ...(input.session
-      ? [row("Session", input.session.title), row("Continue", `opencode -s ${input.session.sessionID}`), ""]
+      ? [row("Session", input.session.title), row("Continue", `humus -s ${input.session.sessionID}`), ""]
       : []),
   ].join("\n")
 }
