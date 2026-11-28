@@ -3,17 +3,11 @@
     <picture>
       <source srcset=".github/assets/logo-ornate-dark.svg" media="(prefers-color-scheme: dark)">
       <source srcset=".github/assets/logo-ornate-light.svg" media="(prefers-color-scheme: light)">
-      <img src=".github/assets/logo-ornate-light.svg" alt="OpenCode logo">
+      <img src=".github/assets/logo-ornate-light.svg" alt="Humus logo">
     </picture>
   </a>
 </p>
-<p align="center">The open source AI coding agent.</p>
-<p align="center">
-  <a href="https://opencode.ai/discord"><img alt="Discord" src="https://img.shields.io/discord/1391832426048651334?style=flat-square&label=discord" /></a>
-  <a href="https://www.npmjs.com/package/@opencode/cli"><img alt="npm" src="https://img.shields.io/npm/v/@opencode/cli?style=flat-square" /></a>
-  <a href="https://github.com/anomalyco/opencode/actions/workflows/release.yml"><img alt="Build status" src="https://img.shields.io/github/actions/workflow/status/anomalyco/opencode/release.yml?style=flat-square&branch=dev" /></a>
-</p>
-
+<p align="center">The open source AI coding agent — with a built-in bug-hunting workflow.</p>
 <p align="center">
   <a href="README.md">English</a> |
   <a href="README.zh.md">简体中文</a> |
@@ -39,76 +33,324 @@
   <a href="README.vi.md">Tiếng Việt</a>
 </p>
 
-[![OpenCode Terminal UI](services/site/public/v1/docs/assets/lander/screenshot.png)](https://opencode.ai)
+[![Humus Terminal UI](services/site/public/v1/docs/assets/lander/screenshot.png)](https://opencode.ai)
 
 ---
 
-### Installation
+**Humus** (`openhumus`) is an open source AI coding agent that runs in your terminal, on the desktop, and in the
+browser. It reads and edits your code, runs commands, drives tests, and works across large codebases. On top of the
+usual coding loop it ships **Hunt mode**: an agent that investigates a repository for defects, proves each one with
+evidence, and records findings that survive context compaction, new sessions, and restarts.
+
+## Highlights
+
+| Capability | What it gives you |
+| --- | --- |
+| 🐛 **Hunt mode** | A destructive-testing agent that forms hypotheses, reproduces bugs with proof-of-concept scripts and tests, and records every finding with a severity and a `file:line` location. |
+| 🗂️ **Persistent findings** | Findings are stored server-side per project, not in chat history, so they survive compaction, new sessions, and restarts. |
+| ✅ **Verified findings** | A confirmed finding is backed by evidence and re-checked by an independent `hunt-verifier` agent that only sees the finding id. |
+| 🤖 **Multiple agents** | `build`, `plan`, `hunt`, plus the `general`, `explore`, and `hunt-verifier` subagents. Switch primaries with `Tab`. |
+| 🧰 **A full tool set** | Read, grep, glob, edit, write, patch, shell, todo, web search/fetch, images, video, MCP resources, subagents, and the Hunt findings tools. |
+| 🧠 **Any model** | Anthropic, OpenAI, Google, OpenRouter, and any OpenAI-compatible provider, configured per project or globally. |
+| 🖥️ **Terminal, desktop, web** | A rich TUI, an Electron desktop app, and a browser app share the same server, sessions, and settings. |
+| 🔌 **Extensible** | Plugins, skills, custom commands, MCP servers, LSP servers, formatters, and fine-grained permissions. |
+| 🌐 **Server + SDK** | A typed HTTP API, generated clients, an SDK, and an Agent Client Protocol (ACP) adapter for editor integration. |
+
+## Installation
+
+### From this source checkout
 
 ```bash
-# YOLO
-curl -fsSL https://opencode.ai/v2/install | bash
+git clone https://github.com/OmarIsmail9990/openhumus
+cd openhumus
+bun install
 
-# Package managers
-npm i -g @opencode/cli@latest      # or bun/pnpm/yarn
-brew install anomalyco/tap/opencode-v2 # macOS and Linux (recommended, always up to date)
-brew install opencode              # macOS and Linux (official brew formula, updated less)
-sudo pacman -S opencode            # Arch Linux (Stable)
-paru -S opencode-beta              # Arch Linux (Latest from AUR)
-mise use -g opencode               # Any OS
-nix run github:anomalyco/opencode  # Nix
+bun run dev            # Terminal UI
+bun run dev:desktop    # Desktop app
+bun run dev:web        # Browser app
+bun run dev:live       # TUI against the running background server
+```
+
+The CLI binary is `humus`. After a local build, the `install` script installs it to `$HOME/.opencode/bin`.
+
+### Package managers
+
+Humus builds on the OpenCode distribution, so the upstream packages are a convenient base:
+
+```bash
+npm i -g @opencode/cli@latest          # or bun/pnpm/yarn
+brew install anomalyco/tap/opencode-v2 # macOS and Linux
+mise use -g opencode                   # any OS
+nix run github:anomalyco/opencode      # Nix
 ```
 
 > [!TIP]
 > Remove versions older than 0.1.x before installing.
 
-### Desktop App (BETA)
+### Desktop app (BETA)
 
-OpenCode is also available as a desktop application. Download it from [opencode.ai/download](https://opencode.ai/download).
+Humus is also available as a desktop application, built on the same server and client as the TUI.
 
-| Platform              | Download                           |
-| --------------------- | ---------------------------------- |
-| macOS (Apple Silicon) | `opencode-desktop-mac-arm64.dmg`   |
-| macOS (Intel)         | `opencode-desktop-mac-x64.dmg`     |
-| Windows               | `opencode-desktop-win-x64.exe`     |
-| Linux                 | `.deb`, `.rpm`, or `.AppImage`     |
+| Platform              | Download                         |
+| --------------------- | -------------------------------- |
+| macOS (Apple Silicon) | `opencode-desktop-mac-arm64.dmg` |
+| macOS (Intel)         | `opencode-desktop-mac-x64.dmg`   |
+| Windows               | `opencode-desktop-win-x64.exe`   |
+| Linux                 | `.deb`, `.rpm`, or `.AppImage`   |
+
+## Quick start
 
 ```bash
-# macOS (Homebrew)
-brew install --cask opencode-desktop
+# Start the interactive terminal UI in the current directory
+humus
+
+# Start it against a specific project
+humus /path/to/project
+
+# Start the headless server (HTTP API + SDK endpoint)
+humus serve
+
+# Run a one-shot prompt without the TUI
+humus run "explain the retry logic in src/fetch.ts"
+
+# Resume or pick a session
+humus -s <session-id>
+humus session list
 ```
 
-#### Installation Directory
-
-The install script installs OpenCode to `$HOME/.opencode/bin`.
-
-### Agents
-
-OpenCode includes two built-in agents you can switch between with the `Tab` key.
-
-- **build** - Default, full-access agent for development work
-- **plan** - Read-only agent for analysis and code exploration
-  - Denies file edits by default
-  - Asks permission before running bash commands
-  - Ideal for exploring unfamiliar codebases or planning changes
-
-Also included is a **general** subagent for complex searches and multistep tasks.
-This is used internally and can be invoked using `@general` in messages.
-
-Learn more about [agents](https://opencode.ai/docs/agents).
-
-### Documentation
-
-For more info on how to configure OpenCode, [**head over to our docs**](https://opencode.ai/docs).
-
-### Contributing
-
-If you're interested in contributing to OpenCode, please read our [contributing docs](./CONTRIBUTING.md) before submitting a pull request.
-
-### Building on OpenCode
-
-If you are working on a project that's related to OpenCode and is using "opencode" as part of its name, for example "opencode-dashboard" or "opencode-mobile", please add a note to your README to clarify that it is not built by the OpenCode team and is not affiliated with us in any way.
+Inside the TUI, `Tab` cycles the primary agents, `/` opens commands and skills, and `@` mentions files,
+agents, and context.
 
 ---
 
-**Join our community** [Discord](https://discord.gg/opencode) | [X.com](https://x.com/opencode)
+## Hunt mode
+
+Hunt mode turns the agent into a bug hunter. Instead of only building the feature you asked for, it studies how the
+code can *fail*, then proves it.
+
+```
+Tab → Hunt          # or mention the agent explicitly
+```
+
+### The workflow
+
+1. **Scope.** Hunt clarifies the target when it is ambiguous, then maps the relevant code: entry points, data flow,
+   and the tests that exercise it.
+2. **Hypothesize.** It forms concrete hypotheses about how the code could break and confirms or dismisses each one by
+   reading, tracing call paths, and writing and running throwaway scripts and tests.
+3. **Record.** Findings are written as it goes — not in one batch at the end — so nothing is lost if the session is
+   interrupted or compacted.
+4. **Prove.** A finding moves from `suspected` to `confirmed` only once it has been reproduced. A confirmed finding is
+   backed by evidence, not opinion.
+5. **Verify.** An independent `hunt-verifier` subagent re-checks the finding from scratch using only its id.
+6. **Report.** The session ends with confirmed findings ordered by severity.
+
+### What it looks for
+
+Hunt explicitly targets: logic errors and off-by-one mistakes; null, undefined, and missing-type handling; races and
+ordering bugs; unhandled errors and rejected promises; resource and memory leaks; security problems such as injection,
+path traversal, unsafe deserialization, and leaked secrets; boundary and edge cases; type holes; and mismatches
+between documentation or types and actual behavior.
+
+### Evidence, not vibes
+
+Every finding carries a **location** (`file:line`), a **severity** (`critical`, `high`, `medium`, `low`, `info`), a
+**status** (`suspected`, `confirmed`, `dismissed`), a one-or-two-sentence explanation of how it fails, and an
+**evidence** list. Evidence is anything that demonstrates the defect: a failing test, a proof-of-concept script, a
+stack trace, command output, or a link to the relevant code.
+
+Status is enforced by the store, not by the model's word:
+
+- Recording a finding or adding evidence can only ever produce a `suspected` finding.
+- Only a verification step can mark a finding `confirmed` or `dismissed`.
+- Each verification appends to the finding's history, so you can see who checked it and what they concluded.
+
+### Independent verification
+
+Verification is deliberately independent:
+
+- The `hunt-verifier` subagent receives **only the finding id** — not the reporter's reasoning, not the transcript —
+  and must call `findingread` itself to reconstruct the case.
+- It can read code and run read-only commands, but it cannot edit files, write new findings, or spawn other agents.
+- It returns a verdict (`confirmed` or `dismissed`) plus a note explaining what it reproduced or ruled out.
+- It is `hidden` and only spawnable through the verification tool, so it never appears in agent pickers or the
+  subagent list, and explicit calls from other agents are denied by policy.
+
+### Findings survive the session
+
+Findings live outside chat history, keyed by project. Compaction inserts a summary into the transcript but keeps
+messages; a brand-new session has no messages at all. Storing findings server-side means the report is still there
+after compaction, in the next session, and after a restart. The sidebar shows the live list, and it updates as
+findings change.
+
+### Hunt commands
+
+| Command | Action |
+| --- | --- |
+| `/hunt-report` | Show the current project's findings, ordered by severity. |
+| `/hunt-clear` | Confirm, then delete every finding for the project. |
+
+Hunt may freely edit files to build proof-of-concepts and reproduction tests. When it modifies tracked files to
+reproduce something, it restores them with `git` before finishing unless you asked it to keep the change, so your
+working tree is left clean.
+
+---
+
+## Agents
+
+Humus includes three built-in primary agents you can switch between with `Tab`, plus subagents.
+
+- **build** — the default, full-access agent for development work.
+- **plan** — a read-only agent for analysis and code exploration. It denies file edits by default, asks before running
+  shell commands, and is ideal for exploring unfamiliar code or planning changes.
+- **hunt** — the bug-hunting agent described above. It investigates for defects, proves them, and records findings.
+
+Subagents run in separate sessions and report back to the agent that spawned them:
+
+- **general** — a general-purpose agent for researching complex questions and executing multi-step tasks in parallel.
+- **explore** — a fast, read-only search specialist for finding files by pattern, searching for keywords, and
+  answering questions about the codebase. Ask for a thoroughness level: `quick`, `medium`, or `very thorough`.
+- **hunt-verifier** — the independent verification agent. It is hidden and only reachable through Hunt's verification
+  flow.
+
+Learn more about [agents](https://opencode.ai/docs/agents).
+
+## Tools
+
+The agent works through tools, gated by per-agent permissions:
+
+| Group | Tools |
+| --- | --- |
+| Files | `read`, `write`, `edit`, `patch`, `file-diff` |
+| Search | `glob`, `grep`, `session-search` |
+| Execution | `shell` (single commands and persistent terminals), `todo` |
+| Web | `websearch`, `webfetch` |
+| Media | `image-generate`, `video-generate` |
+| Orchestration | `subagent`, `question`, `skill`, `machine`, `automation`, `codemode` |
+| Integrations | `mcp-resource`, `mcp-events`, `artifact`, and the `opencode` meta-tool |
+| **Findings** | `findingwrite`, `findingread`, `findingevidence`, `findingverify` |
+
+Every tool can be allowed, denied, or set to ask per agent, so a read-only agent can be locked down while a
+build agent gets the full surface.
+
+---
+
+## The terminal UI
+
+The TUI is the primary interface. It is built for keyboard-driven work on large codebases:
+
+- **Sessions and tabs** — keep several conversations open and switch between them instantly.
+- **Streaming responses** with tool calls rendered inline: diffs, shell output, todos, images, and findings.
+- **Findings sidebar** — the live list of Hunt findings for the current project, with severity and status.
+- **Todo sidebar** — the agent's running plan, kept in sync as it works.
+- **Files and context** — mention files with `@`, attach selections, and search past sessions.
+- **Diffs and review** — a dedicated diff viewer for reviewing edits before you accept them.
+- **Commands and skills** — `/` opens slash commands and skills; `@` mentions files, agents, and context.
+- **Themes** — including the default blue-and-black **humus** theme and a `system` theme that follows your terminal.
+- **Keybinds** — fully remappable, with a searchable command palette.
+- **Multi-account** — switch between authenticated provider accounts and pair with other machines.
+
+Common slash commands include `/init` (write a project `AGENTS.md`), `/compact` (summarize the conversation to free
+context), `/undo` and `/redo` (step through changes), `/help`, `/hunt-report`, and `/hunt-clear`.
+
+## Models & providers
+
+Humus is model-agnostic. It supports Anthropic, OpenAI, Google, OpenRouter, local models, and any OpenAI-compatible
+endpoint, with a model catalog that includes pricing and context limits. Configure models per project or globally,
+set a default, and give individual agents their own model — for example, a cheap, fast model for exploration and a
+stronger one for Hunt's deeper reasoning.
+
+## Configuration
+
+Humus reads project and global configuration, instructions, and resources:
+
+- **Config** — `opencode.json` / `opencode.jsonc` for models, agents, permissions, tools, MCP, LSP, formatters, and
+  more, with project settings layered over global ones.
+- **Instructions** — `AGENTS.md` files and referenced rule files are injected into the agent's context, so project
+  conventions travel with the repo.
+- **Agents** — define custom agents, their prompts, models, and permissions.
+- **Commands** — markdown-defined slash commands with arguments.
+- **Skills** — packaged instructions and resources the agent loads on demand.
+
+## Extensibility
+
+- **Plugins** — add tools, hooks, providers, TUI panels, and commands. Plugins load asynchronously and the server
+  keeps answering with whatever is active.
+- **MCP servers** — connect Model Context Protocol servers for extra tools and resources; manage them with
+  `humus mcp list|add|auth|logout`.
+- **LSP servers** — language servers provide diagnostics and code intelligence to the agent.
+- **Formatters** — run the project's formatter on edited files automatically.
+- **Permissions** — allow, deny, or ask for every action and resource, per agent.
+- **SDK and API** — build on the same HTTP API the clients use.
+
+## Sessions & context
+
+Sessions are durable and replayable. Prompts, model calls, tool results, and edits are recorded as facts, and clients
+project them into views. Long conversations are compacted into a summary when context runs low; compaction keeps the
+transcript while trimming what the model sees. Because the durable log keeps every fact, the UI still shows the full
+history and Hunt findings remain available regardless.
+
+- **Undo/redo** steps through edits, backed by snapshots.
+- **Export/import** moves sessions between machines with `humus session export|import`.
+- **Subagent sessions** isolate delegated work and report structured results back.
+- **Interruption** cancels a running turn without losing recorded state.
+
+## Interfaces
+
+| Interface | How |
+| --- | --- |
+| Terminal (TUI) | `humus` or `humus /path/to/project` |
+| Desktop app | Native app on macOS, Windows, and Linux, sharing sessions and settings with the TUI |
+| Web app | Browser client served from the same server |
+| Headless server | `humus serve` exposes the typed HTTP API |
+| CLI | `humus run`, `humus stats`, `humus models`, `humus serve`, `humus api`, `humus mini` |
+| SDK | Generated TypeScript clients for the HTTP API |
+| ACP | Agent Client Protocol adapter for editor and tool integration |
+
+## CLI reference
+
+```text
+humus                       Start the interactive terminal UI
+humus [directory]           Start the TUI in a directory
+humus run <prompt>          Run a single prompt headlessly
+humus serve                 Start the HTTP API server
+humus api                   Inspect the API
+humus mini                  Start the minimal TUI
+humus models                List available models
+humus stats                 Show usage and statistics
+humus session list|delete|export|import
+humus auth list|login|logout|export|import|switch
+humus mcp list|add|auth|logout
+humus plugin list|add|check|update|remove
+humus machine add|list|remove
+humus service start|restart|status|stop|get|set|unset
+humus upgrade | humus uninstall
+humus debug agents|config|paths|heap-dump
+```
+
+## Development
+
+```bash
+bun install
+bun run check        # lint + typecheck
+bun test             # run from a package directory, e.g. packages/core
+```
+
+See [`CONTRIBUTING.md`](./CONTRIBUTING.md) and [`AGENTS.md`](./AGENTS.md) for architecture and conventions. The
+`flakes`, `nightly-beta`, and release workflows under `.github/workflows` build the TUI, desktop, and web clients.
+
+---
+
+## Community
+
+Humus builds on OpenCode. Join the community on [Discord](https://opencode.ai/discord) and read the docs at
+[opencode.ai/docs](https://opencode.ai/docs).
+
+## Building on Humus
+
+If you are working on a project that is related to Humus and uses "humus" or "opencode" as part of its name, please
+add a note to your README to clarify that it is not built by or affiliated with this project's maintainers.
+
+---
+
+**Humus** — find the bugs before your users do.
