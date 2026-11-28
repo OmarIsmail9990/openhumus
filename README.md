@@ -1,60 +1,107 @@
 <p align="center">
-  <a href="https://opencode.ai">
-    <picture>
-      <source srcset=".github/assets/logo-ornate-dark.svg" media="(prefers-color-scheme: dark)">
-      <source srcset=".github/assets/logo-ornate-light.svg" media="(prefers-color-scheme: light)">
-      <img src=".github/assets/logo-ornate-light.svg" alt="Humus logo">
-    </picture>
-  </a>
-</p>
-<p align="center">The open source AI coding agent — with a built-in bug-hunting workflow.</p>
-<p align="center">
-  <a href="README.md">English</a> |
-  <a href="README.zh.md">简体中文</a> |
-  <a href="README.zht.md">繁體中文</a> |
-  <a href="README.ko.md">한국어</a> |
-  <a href="README.de.md">Deutsch</a> |
-  <a href="README.es.md">Español</a> |
-  <a href="README.fr.md">Français</a> |
-  <a href="README.it.md">Italiano</a> |
-  <a href="README.da.md">Dansk</a> |
-  <a href="README.ja.md">日本語</a> |
-  <a href="README.pl.md">Polski</a> |
-  <a href="README.ru.md">Русский</a> |
-  <a href="README.bs.md">Bosanski</a> |
-  <a href="README.ar.md">العربية</a> |
-  <a href="README.no.md">Norsk</a> |
-  <a href="README.br.md">Português (Brasil)</a> |
-  <a href="README.th.md">ไทย</a> |
-  <a href="README.tr.md">Türkçe</a> |
-  <a href="README.uk.md">Українська</a> |
-  <a href="README.bn.md">বাংলা</a> |
-  <a href="README.gr.md">Ελληνικά</a> |
-  <a href="README.vi.md">Tiếng Việt</a>
+  <img src=".github/assets/humus-logo.svg" alt="Humus" width="368">
 </p>
 
-[![Humus Terminal UI](services/site/public/v1/docs/assets/lander/screenshot.png)](https://opencode.ai)
+<p align="center"><strong>Find the bugs before your users do.</strong></p>
 
 ---
 
-**Humus** (`openhumus`) is an open source AI coding agent that runs in your terminal, on the desktop, and in the
-browser. It reads and edits your code, runs commands, drives tests, and works across large codebases. On top of the
-usual coding loop it ships **Hunt mode**: an agent that investigates a repository for defects, proves each one with
-evidence, and records findings that survive context compaction, new sessions, and restarts.
+**Humus** (`openhumus`) is an open source AI coding agent that runs in your terminal, on the desktop, and in the browser. It reads and edits your code, runs commands, drives tests, and works across large codebases.
+
+Its specialty is **Hunt mode**: an agent that goes looking for defects instead of only building what you asked for. It forms hypotheses about how code can fail, reproduces each one with a proof-of-concept script or test, and records the result as a finding that survives context compaction, new sessions, and restarts.
+
+## Hunt mode
+
+Hunt mode turns the agent into a bug hunter. Rather than only implementing a feature, it studies how the code can _break_, then proves it.
+
+```
+Tab → Hunt          # or mention the agent explicitly
+```
+
+Hand it a target — a file, a module, a pull request, or the whole repository:
+
+```
+humus run "hunt the payment retry logic in src/billing for defects"
+```
+
+### The workflow
+
+1. **Scope.** Hunt clarifies the target when it is ambiguous, then maps the relevant code: entry points, data flow, and the tests that exercise it.
+2. **Hypothesize.** It forms concrete hypotheses about how the code could break and confirms or dismisses each one by reading, tracing call paths, and writing and running throwaway scripts and tests.
+3. **Record.** Findings are written as it goes — not in one batch at the end — so nothing is lost if the session is interrupted or compacted.
+4. **Prove.** A finding moves from `suspected` to `confirmed` only once it has been reproduced. A confirmed finding is backed by evidence, not opinion.
+5. **Verify.** An independent `hunt-verifier` subagent re-checks the finding from scratch using only its id.
+6. **Report.** The session ends with confirmed findings ordered by severity.
+
+### What it looks for
+
+Hunt explicitly targets:
+
+- **Logic errors** and off-by-one mistakes
+- **Null, undefined, and missing-type handling**
+- **Races and ordering bugs**
+- **Unhandled errors and rejected promises**
+- **Resource and memory leaks**
+- **Security problems** such as injection, path traversal, unsafe deserialization, and leaked secrets
+- **Boundary and edge cases**
+- **Type holes**
+- **Mismatches between documentation or types and actual behavior**
+
+### Evidence, not vibes
+
+Every finding carries a **location** (`file:line`), a **severity** (`critical`, `high`, `medium`, `low`, `info`), a **status** (`suspected`, `confirmed`, `dismissed`), a one-or-two-sentence explanation of how it fails, and an **evidence** list. Evidence is anything that demonstrates the defect: a failing test, a proof-of-concept script, a stack trace, command output, or a link to the relevant code.
+
+A confirmed finding reads like this:
+
+```text
+[high] confirmed — src/billing/retry.ts:42 — Retry loop never advances the attempt counter, so a failing request spins until the timeout
+  evidence: `bun test src/billing/retry.test.ts` — expected 3 attempts, received 1000
+  verification: confirmed — reproduced with a 500-returning stub; the counter stays at 0
+```
+
+Status is enforced by the store, not by the model's word:
+
+- Recording a finding or adding evidence can only ever produce a `suspected` finding.
+- Only a verification step can mark a finding `confirmed` or `dismissed`.
+- Each verification appends to the finding's history, so you can see who checked it and what they concluded.
+
+### Independent verification
+
+Verification is deliberately independent:
+
+- The `hunt-verifier` subagent receives **only the finding id** — not the reporter's reasoning, not the transcript — and must call `findingread` itself to reconstruct the case.
+- It can read code and run read-only commands, but it cannot edit files, write new findings, or spawn other agents.
+- It returns a verdict (`confirmed` or `dismissed`) plus a note explaining what it reproduced or ruled out.
+- It is `hidden` and only spawnable through the verification tool, so it never appears in agent pickers or the subagent list, and explicit calls from other agents are denied by policy.
+
+There is nothing to wire up: when Hunt calls `findingverify`, the verifier is spawned automatically, runs in the background, and reports back.
+
+### Findings survive the session
+
+Findings live outside chat history, keyed by project. Compaction inserts a summary into the transcript but keeps messages; a brand-new session has no messages at all. Storing findings server-side means the report is still there after compaction, in the next session, and after a restart. The sidebar shows the live list, and it updates as findings change.
+
+### Hunt commands
+
+| Command        | Action                                                                                          |
+| -------------- | ----------------------------------------------------------------------------------------------- |
+| `/hunt-report` | Show the current project's findings, ordered by severity, with their evidence and verification. |
+| `/hunt-clear`  | Confirm, then delete every finding for the project.                                             |
+
+Hunt may freely edit files to build proof-of-concepts and reproduction tests. When it modifies tracked files to reproduce something, it restores them with `git` before finishing unless you asked it to keep the change, so your working tree is left clean.
 
 ## Highlights
 
-| Capability | What it gives you |
-| --- | --- |
-| 🐛 **Hunt mode** | A destructive-testing agent that forms hypotheses, reproduces bugs with proof-of-concept scripts and tests, and records every finding with a severity and a `file:line` location. |
-| 🗂️ **Persistent findings** | Findings are stored server-side per project, not in chat history, so they survive compaction, new sessions, and restarts. |
-| ✅ **Verified findings** | A confirmed finding is backed by evidence and re-checked by an independent `hunt-verifier` agent that only sees the finding id. |
-| 🤖 **Multiple agents** | `build`, `plan`, `hunt`, plus the `general`, `explore`, and `hunt-verifier` subagents. Switch primaries with `Tab`. |
-| 🧰 **A full tool set** | Read, grep, glob, edit, write, patch, shell, todo, web search/fetch, images, video, MCP resources, subagents, and the Hunt findings tools. |
-| 🧠 **Any model** | Anthropic, OpenAI, Google, OpenRouter, and any OpenAI-compatible provider, configured per project or globally. |
-| 🖥️ **Terminal, desktop, web** | A rich TUI, an Electron desktop app, and a browser app share the same server, sessions, and settings. |
-| 🔌 **Extensible** | Plugins, skills, custom commands, MCP servers, LSP servers, formatters, and fine-grained permissions. |
-| 🌐 **Server + SDK** | A typed HTTP API, generated clients, an SDK, and an Agent Client Protocol (ACP) adapter for editor integration. |
+| Capability                    | What it gives you                                                                                                                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🐛 **Hunt mode**              | A destructive-testing agent that forms hypotheses, reproduces bugs with proof-of-concept scripts and tests, and records every finding with a severity and a `file:line` location. |
+| 🗂️ **Persistent findings**    | Findings are stored server-side per project, not in chat history, so they survive compaction, new sessions, and restarts.                                                         |
+| ✅ **Verified findings**      | A confirmed finding is backed by evidence and re-checked by an independent `hunt-verifier` agent that only sees the finding id.                                                   |
+| 🤖 **Multiple agents**        | `build`, `plan`, `hunt`, plus the `general`, `explore`, and `hunt-verifier` subagents. Switch primaries with `Tab`.                                                               |
+| 🧰 **A full tool set**        | Read, grep, glob, edit, write, patch, shell, todo, web search/fetch, images, video, MCP resources, subagents, and the Hunt findings tools.                                        |
+| 🧠 **Any model**              | Anthropic, OpenAI, Google, OpenRouter, and any OpenAI-compatible provider, configured per project or globally.                                                                    |
+| 🖥️ **Terminal, desktop, web** | A rich TUI, an Electron desktop app, and a browser app share the same server, sessions, and settings.                                                                             |
+| 🔌 **Extensible**             | Plugins, skills, custom commands, MCP servers, LSP servers, formatters, and fine-grained permissions.                                                                             |
+| 🌐 **Server + SDK**           | A typed HTTP API, generated clients, an SDK, and an Agent Client Protocol (ACP) adapter for editor integration.                                                                   |
 
 ## Installation
 
@@ -107,10 +154,13 @@ humus
 # Start it against a specific project
 humus /path/to/project
 
+# Hunt a module for defects, headlessly
+humus run "hunt src/auth/session for defects and report confirmed findings"
+
 # Start the headless server (HTTP API + SDK endpoint)
 humus serve
 
-# Run a one-shot prompt without the TUI
+# Run any one-shot prompt without the TUI
 humus run "explain the retry logic in src/fetch.ts"
 
 # Resume or pick a session
@@ -120,81 +170,6 @@ humus session list
 
 Inside the TUI, `Tab` cycles the primary agents, `/` opens commands and skills, and `@` mentions files,
 agents, and context.
-
----
-
-## Hunt mode
-
-Hunt mode turns the agent into a bug hunter. Instead of only building the feature you asked for, it studies how the
-code can *fail*, then proves it.
-
-```
-Tab → Hunt          # or mention the agent explicitly
-```
-
-### The workflow
-
-1. **Scope.** Hunt clarifies the target when it is ambiguous, then maps the relevant code: entry points, data flow,
-   and the tests that exercise it.
-2. **Hypothesize.** It forms concrete hypotheses about how the code could break and confirms or dismisses each one by
-   reading, tracing call paths, and writing and running throwaway scripts and tests.
-3. **Record.** Findings are written as it goes — not in one batch at the end — so nothing is lost if the session is
-   interrupted or compacted.
-4. **Prove.** A finding moves from `suspected` to `confirmed` only once it has been reproduced. A confirmed finding is
-   backed by evidence, not opinion.
-5. **Verify.** An independent `hunt-verifier` subagent re-checks the finding from scratch using only its id.
-6. **Report.** The session ends with confirmed findings ordered by severity.
-
-### What it looks for
-
-Hunt explicitly targets: logic errors and off-by-one mistakes; null, undefined, and missing-type handling; races and
-ordering bugs; unhandled errors and rejected promises; resource and memory leaks; security problems such as injection,
-path traversal, unsafe deserialization, and leaked secrets; boundary and edge cases; type holes; and mismatches
-between documentation or types and actual behavior.
-
-### Evidence, not vibes
-
-Every finding carries a **location** (`file:line`), a **severity** (`critical`, `high`, `medium`, `low`, `info`), a
-**status** (`suspected`, `confirmed`, `dismissed`), a one-or-two-sentence explanation of how it fails, and an
-**evidence** list. Evidence is anything that demonstrates the defect: a failing test, a proof-of-concept script, a
-stack trace, command output, or a link to the relevant code.
-
-Status is enforced by the store, not by the model's word:
-
-- Recording a finding or adding evidence can only ever produce a `suspected` finding.
-- Only a verification step can mark a finding `confirmed` or `dismissed`.
-- Each verification appends to the finding's history, so you can see who checked it and what they concluded.
-
-### Independent verification
-
-Verification is deliberately independent:
-
-- The `hunt-verifier` subagent receives **only the finding id** — not the reporter's reasoning, not the transcript —
-  and must call `findingread` itself to reconstruct the case.
-- It can read code and run read-only commands, but it cannot edit files, write new findings, or spawn other agents.
-- It returns a verdict (`confirmed` or `dismissed`) plus a note explaining what it reproduced or ruled out.
-- It is `hidden` and only spawnable through the verification tool, so it never appears in agent pickers or the
-  subagent list, and explicit calls from other agents are denied by policy.
-
-### Findings survive the session
-
-Findings live outside chat history, keyed by project. Compaction inserts a summary into the transcript but keeps
-messages; a brand-new session has no messages at all. Storing findings server-side means the report is still there
-after compaction, in the next session, and after a restart. The sidebar shows the live list, and it updates as
-findings change.
-
-### Hunt commands
-
-| Command | Action |
-| --- | --- |
-| `/hunt-report` | Show the current project's findings, ordered by severity. |
-| `/hunt-clear` | Confirm, then delete every finding for the project. |
-
-Hunt may freely edit files to build proof-of-concepts and reproduction tests. When it modifies tracked files to
-reproduce something, it restores them with `git` before finishing unless you asked it to keep the change, so your
-working tree is left clean.
-
----
 
 ## Agents
 
@@ -219,21 +194,20 @@ Learn more about [agents](https://opencode.ai/docs/agents).
 
 The agent works through tools, gated by per-agent permissions:
 
-| Group | Tools |
-| --- | --- |
-| Files | `read`, `write`, `edit`, `patch`, `file-diff` |
-| Search | `glob`, `grep`, `session-search` |
-| Execution | `shell` (single commands and persistent terminals), `todo` |
-| Web | `websearch`, `webfetch` |
-| Media | `image-generate`, `video-generate` |
-| Orchestration | `subagent`, `question`, `skill`, `machine`, `automation`, `codemode` |
-| Integrations | `mcp-resource`, `mcp-events`, `artifact`, and the `opencode` meta-tool |
-| **Findings** | `findingwrite`, `findingread`, `findingevidence`, `findingverify` |
+| Group         | Tools                                                                  |
+| ------------- | ---------------------------------------------------------------------- |
+| Files         | `read`, `write`, `edit`, `patch`, `file-diff`                          |
+| Search        | `glob`, `grep`, `session-search`                                       |
+| Execution     | `shell` (single commands and persistent terminals), `todo`             |
+| Web           | `websearch`, `webfetch`                                                |
+| Media         | `image-generate`, `video-generate`                                     |
+| Orchestration | `subagent`, `question`, `skill`, `machine`, `automation`, `codemode`   |
+| Integrations  | `mcp-resource`, `mcp-events`, `artifact`, and the `opencode` meta-tool |
+| **Findings**  | `findingwrite`, `findingread`, `findingevidence`, `findingverify`      |
 
 Every tool can be allowed, denied, or set to ask per agent, so a read-only agent can be locked down while a
-build agent gets the full surface.
-
----
+build agent gets the full surface. The findings tools are confined to Hunt: every other agent denies them, so
+nothing else can read or corrupt the report.
 
 ## The terminal UI
 
@@ -297,15 +271,15 @@ history and Hunt findings remain available regardless.
 
 ## Interfaces
 
-| Interface | How |
-| --- | --- |
-| Terminal (TUI) | `humus` or `humus /path/to/project` |
-| Desktop app | Native app on macOS, Windows, and Linux, sharing sessions and settings with the TUI |
-| Web app | Browser client served from the same server |
-| Headless server | `humus serve` exposes the typed HTTP API |
-| CLI | `humus run`, `humus stats`, `humus models`, `humus serve`, `humus api`, `humus mini` |
-| SDK | Generated TypeScript clients for the HTTP API |
-| ACP | Agent Client Protocol adapter for editor and tool integration |
+| Interface       | How                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------ |
+| Terminal (TUI)  | `humus` or `humus /path/to/project`                                                  |
+| Desktop app     | Native app on macOS, Windows, and Linux, sharing sessions and settings with the TUI  |
+| Web app         | Browser client served from the same server                                           |
+| Headless server | `humus serve` exposes the typed HTTP API                                             |
+| CLI             | `humus run`, `humus stats`, `humus models`, `humus serve`, `humus api`, `humus mini` |
+| SDK             | Generated TypeScript clients for the HTTP API                                        |
+| ACP             | Agent Client Protocol adapter for editor and tool integration                        |
 
 ## CLI reference
 
