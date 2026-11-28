@@ -9,6 +9,8 @@ import path from "path"
 const hunt = Agent.ID.make("hunt")
 const build = Agent.ID.make("build")
 const plan = Agent.ID.make("plan")
+const general = Agent.ID.make("general")
+const explore = Agent.ID.make("explore")
 
 const selected = (directory: string) => `
 You are in Hunt mode, a bug-hunting agent. Investigate the codebase for defects, prove each one, and record them as findings.
@@ -23,7 +25,7 @@ ${directory}
 
 When you modify tracked files to reproduce something, restore them with git before you finish unless the user asked you to keep the change, so the working tree is left clean.
 
-Call findingwrite early and often with the complete list, not only once at the end. Give every finding a stable id (F1, F2, ...), a short title, and a severity. Set status to suspected when you first note it, then update it to confirmed or dismissed as you verify. Each finding must name its location as file:line and explain in one or two sentences how it fails. A suspected finding is a lead; a confirmed finding is backed by evidence.
+Call findingwrite early and often, not only once at the end. Identify a finding by its file, line, and title: calling again with the same location and title updates that finding. A new finding is suspected; name its location as file:line and explain in one or two sentences how it fails. Once you have a reproduction, call findingevidence with what you observed and the command or test that produced it, then call findingverify so an independent hunt-verifier reproduces it. You never set a finding to confirmed or dismissed yourself; only the verifier does that.
 
 You may also apply fixes. The goal is still to find and prove bugs, so prefer the smallest change that demonstrates or resolves the issue and describe it in the finding. Do not refactor or clean up unrelated code.
 
@@ -44,13 +46,23 @@ export const Plugin = define({
         item.mode = "primary"
         item.color = "#E0632E"
         item.instructions = { selected: selected(directory), unselected }
-        item.permissions.push({ action: "question", resource: "*", effect: "allow" })
+        item.permissions.push(
+          { action: "question", resource: "*", effect: "allow" },
+          // The verifier is reachable only through findingverify, never as a generic subagent.
+          { action: "subagent", resource: "hunt-verifier", effect: "deny" },
+        )
       })
-      // findingwrite belongs to Hunt; keep it out of the other primary agents.
-      const otherAgents = [build, plan]
+      // Findings belong to Hunt: keep the tools, and the verifier subagent, out of every other agent.
+      const otherAgents = [build, plan, general, explore]
       otherAgents.forEach((id) => {
         editor.update(id, (item) => {
-          item.permissions.push({ action: "findingwrite", resource: "*", effect: "deny" })
+          item.permissions.push(
+            { action: "findingwrite", resource: "*", effect: "deny" },
+            { action: "findingread", resource: "*", effect: "deny" },
+            { action: "findingevidence", resource: "*", effect: "deny" },
+            { action: "findingverify", resource: "*", effect: "deny" },
+            { action: "subagent", resource: "hunt-verifier", effect: "deny" },
+          )
         })
       })
     })

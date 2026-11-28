@@ -8,6 +8,7 @@ import { fetchLayer, httpClient, httpFetch } from "@opencode/util/effect/app-nod
 import { AppNodeBuilder } from "@opencode/core/effect/app-node-builder"
 import { Bus } from "@opencode/core/bus"
 import { EventLogger } from "@opencode/core/event-logger"
+import { Finding } from "@opencode/core/finding"
 import { FileSystemSearch } from "@opencode/core/filesystem/search"
 import { Credential } from "@opencode/core/credential"
 import { Config } from "@opencode/core/config"
@@ -75,6 +76,7 @@ const applicationServiceNodes = [
   Database.node,
   KV.node,
   Bus.node,
+  Finding.node,
   // Before the jobs and sessions, so they are released after them: a shutdown's interrupted shell calls and jobs
   // still reach the daemon to stop their commands, and a command being created never falls back to spawning.
   PersistentPty.node,
@@ -231,6 +233,7 @@ function makeRoutes(
           Context.pick(
             Database.Service,
             Credential.Service,
+            Finding.Service,
             PermissionSaved.Service,
             PluginUpdate.Service,
             Project.Service,

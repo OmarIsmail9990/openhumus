@@ -316,6 +316,10 @@ import type {
   ShellRemoveOutput,
   ReferenceListInput,
   ReferenceListOutput,
+  FindingListInput,
+  FindingListOutput,
+  FindingClearInput,
+  FindingClearOutput,
   WorktreeListInput,
   WorktreeListOutput,
   WorktreeCreateInput,
@@ -2748,6 +2752,32 @@ export function make(options: ClientOptions) {
             successStatus: 200,
             declaredStatuses: [400, 401, 404],
             empty: false,
+          },
+          requestOptions,
+        ),
+    },
+    finding: {
+      list: (input?: FindingListInput, requestOptions?: RequestOptions) =>
+        request<FindingListOutput>(
+          {
+            method: "GET",
+            path: `/api/finding`,
+            query: { location: input?.["location"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 404],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      clear: (input?: FindingClearInput, requestOptions?: RequestOptions) =>
+        request<FindingClearOutput>(
+          {
+            method: "DELETE",
+            path: `/api/finding`,
+            query: { location: input?.["location"] },
+            successStatus: 204,
+            declaredStatuses: [400, 401, 404],
+            empty: true,
           },
           requestOptions,
         ),

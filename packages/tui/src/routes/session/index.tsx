@@ -128,7 +128,7 @@ import { createSingleFlight } from "../../util/single-flight"
 import { createDelayedPresence } from "../../util/delayed-presence"
 import { SessionLocationMissing } from "./location-missing"
 import { isRecord } from "../../util/record"
-import { parseFindings } from "../../util/finding"
+import { isFindingInfo } from "../../util/finding"
 import { parseTodos } from "../../util/todo"
 import { createHistoryPrepend } from "./history"
 import { context, use, type PendingAction } from "./render-context"
@@ -3644,24 +3644,24 @@ function TodoWrite(props: ToolProps) {
 
 function FindingWrite(props: ToolProps) {
   const theme = useTheme()
-  const findings = createMemo(() => parseFindings(props.input.findings))
+  const finding = createMemo(() => (isFindingInfo(props.metadata.finding) ? props.metadata.finding : undefined))
   return (
     <Switch>
-      <Match when={props.part.state.status === "completed" && findings().length > 0}>
+      <Match when={props.part.state.status === "completed" && finding() !== undefined}>
         <BlockTool title="# Findings" part={props.part}>
           <box>
-            <For each={findings()}>{(finding) => <FindingItem theme={theme} finding={finding} />}</For>
+            <Show when={finding()}>{(item) => <FindingItem theme={theme} finding={item()} />}</Show>
           </box>
         </BlockTool>
       </Match>
       <Match when={true}>
         <InlineTool
           icon="⚑"
-          pending="Recording findings…"
+          pending="Recording finding…"
           complete={props.part.state.status === "completed" || props.part.state.status === "error"}
           part={props.part}
         >
-          {props.part.state.status === "error" ? "Finding update failed" : "Cleared findings"}
+          {props.part.state.status === "error" ? "Finding update failed" : "Finding recorded"}
         </InlineTool>
       </Match>
     </Switch>

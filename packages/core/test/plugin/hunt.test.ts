@@ -104,13 +104,25 @@ describe("hunt plugin permissions", () => {
     }),
   )
 
-  it.effect("restricts findingwrite to Hunt", () =>
+  it.effect("restricts the finding tools and the verifier to Hunt", () =>
     Effect.gen(function* () {
       const { agents } = yield* run()
-      expect(Permission.evaluate("findingwrite", "*", requireAgent(agents, "hunt").permissions).effect).toBe("allow")
-      expect(Permission.isActionDenied("findingwrite", requireAgent(agents, "hunt").permissions)).toBe(false)
-      expect(Permission.isActionDenied("findingwrite", requireAgent(agents, "build").permissions)).toBe(true)
-      expect(Permission.isActionDenied("findingwrite", requireAgent(agents, "plan").permissions)).toBe(true)
+      const hunt = requireAgent(agents, "hunt")
+      for (const action of ["findingwrite", "findingread", "findingevidence", "findingverify"]) {
+        expect(Permission.isActionDenied(action, hunt.permissions)).toBe(false)
+        expect(Permission.isActionDenied(action, requireAgent(agents, "build").permissions)).toBe(true)
+        expect(Permission.isActionDenied(action, requireAgent(agents, "plan").permissions)).toBe(true)
+      }
+      // Hunt reaches the verifier through findingverify, never as a generic subagent.
+      expect(Permission.evaluate("subagent", "hunt-verifier", hunt.permissions).effect).toBe("deny")
+      expect(Permission.evaluate("subagent", "hunt-verifier", requireAgent(agents, "build").permissions).effect).toBe(
+        "deny",
+      )
+      expect(Permission.evaluate("subagent", "hunt-verifier", requireAgent(agents, "plan").permissions).effect).toBe(
+        "deny",
+      )
+      // Other subagents stay available to Hunt.
+      expect(Permission.evaluate("subagent", "explore", hunt.permissions).effect).toBe("allow")
     }),
   )
 })

@@ -46,6 +46,7 @@ import { FileAccess } from "../file-access.js"
 import { FileMutation } from "../file-mutation.js"
 import { FileWrite } from "../file-write.js"
 import { Flag } from "../flag.js"
+import { Finding } from "../finding.js"
 import { Formatter } from "../formatter.js"
 import { Generate } from "../generate.js"
 import { Form } from "../form.js"
@@ -116,6 +117,7 @@ import BrowserPlugin from "@opencode/plugin-browser"
 import { BrowserTunnelHost } from "@opencode/plugin-browser/experimental/tunnel-host"
 import { BrowserTunnelGateway } from "../experimental/browser-tunnel.js"
 import { CommandPlugin } from "./command.js"
+import { SkillCommandsPlugin } from "./skill-commands.js"
 import { IdentityPlugin } from "./identity.js"
 import { ForkNoticePlugin } from "./fork-notice.js"
 import { HomeMemoryPlugin } from "./home-memory.js"
@@ -159,6 +161,7 @@ const services = [
   FileMutation.Service,
   FileWrite.Service,
   Flag.Service,
+  Finding.Service,
   Formatter.Service,
   Generate.Service,
   LocationWatcherPolicy.Service,
@@ -225,6 +228,7 @@ export const requirements = LayerNode.group([
   FileMutation.node,
   FileWrite.node,
   Flag.node,
+  Finding.node,
   Formatter.node,
   Generate.node,
   LocationWatcherPolicy.node,
@@ -287,6 +291,7 @@ const pre = [
   PlanPlugin.Plugin,
   HuntPlugin.Plugin,
   CommandPlugin.Plugin,
+  SkillCommandsPlugin.Plugin,
   GoalPlugin.Plugin,
   SkillPlugin.Plugin,
   VcsHgPlugin.Plugin,

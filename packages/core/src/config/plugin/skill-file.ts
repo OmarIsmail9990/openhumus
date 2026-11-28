@@ -16,13 +16,29 @@ const Frontmatter = Schema.Struct({
 const decodeFrontmatter = SchemaParser.decodeUnknownResult(Frontmatter)
 
 export type ParseResult =
-  | { readonly _tag: "Parsed"; readonly skill: Skill.Info }
+  | { readonly _tag: "Parsed"; readonly skill: Skill.Info; readonly commands: readonly string[] }
   | { readonly _tag: "Skipped"; readonly reason: "markdown" }
   | { readonly _tag: "Skipped"; readonly reason: "frontmatter"; readonly issue: SchemaIssue.Issue }
 
 const metadataBoolean = (metadata: unknown, key: string) => {
   if (!isRecord(metadata)) return undefined
   return booleanValue(metadata[key])
+}
+
+/** Command groups a skill joins through `metadata: { humus/commands: recon, scan }`. */
+export function commands(metadata: unknown): readonly string[] {
+  if (!isRecord(metadata)) return []
+  const value = metadata["humus/commands"]
+  if (typeof value === "string")
+    return value
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean)
+  if (!Array.isArray(value)) return []
+  return value
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter(Boolean)
 }
 
 const booleanValue = (value: unknown) => {
@@ -41,10 +57,15 @@ export function parse(directory: string, filepath: string, content: string): Par
   const decoded = decodeFrontmatter(markdown.data)
   if (Result.isFailure(decoded)) return { _tag: "Skipped", reason: "frontmatter", issue: decoded.failure }
   const frontmatter = decoded.success
+  // The id is the path relative to the source root so grouped and nested skills stay unique:
+  // `foo.md` -> `foo`, `recon/SKILL.md` -> `recon`, `recon/bar.md` -> `recon/bar`.
+  const relative = path.relative(directory, filepath).replaceAll("\\", "/")
   const id =
-    path.dirname(filepath) === directory && path.basename(filepath) !== "SKILL.md"
-      ? path.basename(filepath, ".md")
-      : path.basename(path.dirname(filepath))
+    relative === "SKILL.md"
+      ? path.basename(directory)
+      : relative.endsWith("/SKILL.md")
+        ? relative.slice(0, -"/SKILL.md".length)
+        : relative.replace(/\.md$/, "")
   const opencodeAutoinvoke = metadataBoolean(frontmatter.metadata, "opencode/autoinvoke")
   const disableModelInvocation = booleanValue(frontmatter["disable-model-invocation"])
   const autoinvoke = opencodeAutoinvoke ?? (disableModelInvocation ? false : undefined)
@@ -58,5 +79,6 @@ export function parse(directory: string, filepath: string, content: string): Par
       path: AbsolutePath.make(filepath),
       content: markdown.content,
     },
+    commands: commands(frontmatter.metadata),
   }
 }

@@ -1,24 +1,19 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { createMemo, For, Show } from "solid-js"
 import { FindingItem } from "../../component/finding-item"
-import { sessionFindings, type FindingSeverity, type FindingStatus } from "../../util/finding"
-
-const statusOrder: FindingStatus[] = ["confirmed", "suspected", "dismissed"]
-const severityOrder: FindingSeverity[] = ["critical", "high", "medium", "low", "info"]
+import { severityOrder, statusOrder, type FindingStatus } from "../../util/finding"
 
 export function SidebarFindings(props: { context: Plugin.Context; sessionID: string }) {
   const [view, updateView] = props.context.storage.store("view", { initial: { open: true } })
   const theme = props.context.theme
-  const list = createMemo(() =>
-    sessionFindings(
-      props.context.data.session.message.list(props.sessionID),
-      props.context.data.session.get(props.sessionID)?.revert?.messageID,
-    ).sort(
+  const list = createMemo(() => {
+    const location = props.context.data.session.get(props.sessionID)?.location
+    return (props.context.data.location.finding.list(location) ?? []).toSorted(
       (left, right) =>
         statusOrder.indexOf(left.status) - statusOrder.indexOf(right.status) ||
         severityOrder.indexOf(left.severity) - severityOrder.indexOf(right.severity),
-    ),
-  )
+    )
+  })
   const summary = createMemo(() => {
     const count = (status: FindingStatus) => list().filter((finding) => finding.status === status).length
     return statusOrder.flatMap((status) => (count(status) ? [`${count(status)} ${status}`] : [])).join(" · ")

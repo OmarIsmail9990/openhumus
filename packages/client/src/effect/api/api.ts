@@ -42,6 +42,7 @@ import type { Artifact } from "@opencode/schema/artifact"
 import type { Job } from "@opencode/schema/job"
 import type { Push } from "@opencode/schema/push"
 import type { Reference } from "@opencode/schema/reference"
+import type { Finding } from "@opencode/schema/finding"
 import type { Worktree } from "@opencode/schema/worktree"
 import type { Vcs } from "@opencode/schema/vcs"
 import type { WebSearch } from "@opencode/schema/websearch"
@@ -2185,6 +2186,7 @@ export type EventSubscribeInput = {
         | "websearch.updated"
         | "experimental.push.updated"
         | "artifact.updated"
+        | "finding.updated"
         | "session.status"
         | "session.idle"
         | "tui.prompt.append"
@@ -2797,6 +2799,19 @@ export interface ReferenceApi<E = never> {
   readonly list: ReferenceListOperation<E>
 }
 
+export type FindingListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type FindingListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Finding.Info> }
+export type FindingListOperation<E = never> = (input?: FindingListInput) => Effect.Effect<FindingListOutput, E>
+
+export type FindingClearInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type FindingClearOutput = void
+export type FindingClearOperation<E = never> = (input?: FindingClearInput) => Effect.Effect<FindingClearOutput, E>
+
+export interface FindingApi<E = never> {
+  readonly list: FindingListOperation<E>
+  readonly clear: FindingClearOperation<E>
+}
+
 export type WorktreeListInput = { readonly projectID: Project.ID }
 export type WorktreeListOutput = Worktree.List
 export type WorktreeListOperation<E = never> = (input: WorktreeListInput) => Effect.Effect<WorktreeListOutput, E>
@@ -3271,6 +3286,7 @@ export interface AppApi<E = never> {
   readonly pty: PtyApi<E>
   readonly shell: ShellApi<E>
   readonly reference: ReferenceApi<E>
+  readonly finding: FindingApi<E>
   readonly worktree: WorktreeApi<E>
   readonly vcs: VcsApi<E>
   readonly debug: DebugApi<E>

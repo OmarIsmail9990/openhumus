@@ -845,3 +845,25 @@ function loadHomePermissions(home: string) {
     return agent.permissions
   })
 }
+
+describe("AgentPlugin hunt-verifier", () => {
+  it.effect("registers a hidden verifier subagent with restricted permissions", () =>
+    Effect.gen(function* () {
+      const agents = yield* Agent.Service
+      yield* AgentPlugin.Plugin.effect(host({ agent: agentHost(agents) }))
+      const verifier = yield* agents.get(Agent.ID.make("hunt-verifier"))
+      if (!verifier) return yield* Effect.die("expected the hunt-verifier agent")
+
+      expect(verifier.mode).toBe("subagent")
+      expect(verifier.hidden).toBe(true)
+      expect(Permission.evaluate("findingread", "*", verifier.permissions).effect).toBe("allow")
+      expect(Permission.evaluate("findingverify", "*", verifier.permissions).effect).toBe("allow")
+      expect(Permission.evaluate("read", "/workspace/source.ts", verifier.permissions).effect).toBe("allow")
+      expect(Permission.isActionDenied("edit", verifier.permissions)).toBe(true)
+      expect(Permission.isActionDenied("write", verifier.permissions)).toBe(true)
+      expect(Permission.isActionDenied("findingwrite", verifier.permissions)).toBe(true)
+      expect(Permission.isActionDenied("subagent", verifier.permissions)).toBe(true)
+      expect(Permission.isActionDenied("question", verifier.permissions)).toBe(true)
+    }),
+  )
+})

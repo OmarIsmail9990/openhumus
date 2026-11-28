@@ -45,10 +45,10 @@ export const Plugin = define({
       )
       editor.add(
         Skill.Info.make({
-          id: Skill.ID.make("report"),
+          id: Skill.ID.make("opencode-report"),
           name: Skill.Name.make("Report"),
           description: REPORT_DESCRIPTION,
-          path: AbsolutePath.make("skill://report/SKILL.md"),
+          path: AbsolutePath.make("skill://opencode-report/SKILL.md"),
           content: reportContent,
         }),
       )

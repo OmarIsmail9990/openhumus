@@ -1,73 +1,66 @@
 import type { Plugin } from "@opencode/plugin/tui"
-import type { SessionMessageInfo } from "@opencode/client"
 import { useTerminalDimensions } from "@opentui/solid"
-import { createMemo, createSignal, For } from "solid-js"
+import { createSignal, For } from "solid-js"
 import { SidebarFindings } from "../../sidebar/findings"
-import type { Finding, FindingSeverity, FindingStatus } from "../../../util/finding"
+import type { FindingInfo, FindingSeverity, FindingStatus } from "../../../util/finding"
 import type { Story } from "./index"
 import { StoryFooter } from "./footer"
 
 const statuses: FindingStatus[] = ["suspected", "confirmed", "dismissed"]
 const severities: FindingSeverity[] = ["info", "low", "medium", "high", "critical"]
 
-const initial: Finding[] = [
+const at = (millis: number) => ({ created: millis, updated: millis })
+
+const initial: FindingInfo[] = [
   {
-    id: "F1",
+    id: "fnd_1",
     title: "Off-by-one evicts the newest cache entry",
     severity: "high",
     status: "confirmed",
-    location: "packages/util/src/single-flight.ts:42",
+    location: { file: "packages/util/src/single-flight.ts", line: 42 },
+    detail: "The loop drops the entry it just inserted.",
+    evidence: [{ note: "Reproduced with bun test single-flight.", time: { created: 0 } }],
+    verification: [{ verdict: "confirmed", note: "Reproduced on main.", time: { created: 0 } }],
+    time: at(0),
   },
   {
-    id: "F2",
+    id: "fnd_2",
     title: "Rejected promise from stream close is unhandled",
     severity: "critical",
     status: "confirmed",
-    location: "packages/core/src/session/runner.ts:210",
+    location: { file: "packages/core/src/session/runner.ts", line: 210 },
+    detail: "Closing the stream rejects after the runner stops listening.",
+    evidence: [{ note: "Triggered with a failing provider.", time: { created: 0 } }],
+    verification: [{ verdict: "confirmed", time: { created: 0 } }],
+    time: at(0),
   },
   {
-    id: "F3",
+    id: "fnd_3",
     title: "Worktree name allows path traversal",
     severity: "medium",
     status: "suspected",
-    location: "packages/core/src/worktree.ts:88",
+    location: { file: "packages/core/src/worktree.ts", line: 88 },
+    evidence: [],
+    verification: [],
+    time: at(0),
   },
   {
-    id: "F4",
+    id: "fnd_4",
     title: "Documented retry count does not match behavior",
     severity: "low",
     status: "dismissed",
-    location: "docs/retry.md:12",
+    location: { file: "docs/retry.md", line: 12 },
+    evidence: [],
+    verification: [{ verdict: "dismissed", note: "The docs match the code after all.", time: { created: 0 } }],
+    time: at(0),
   },
 ]
 
 function FindingStory(props: { context: Plugin.Context }) {
   const dimensions = useTerminalDimensions()
   const theme = props.context.theme
-  const [findings, setFindings] = createSignal(initial)
+  const [findings, setFindings] = createSignal<FindingInfo[]>(initial)
   const [selected, setSelected] = createSignal(0)
-  const messages = createMemo((): SessionMessageInfo[] => [
-    {
-      id: "fixture-message",
-      type: "assistant",
-      agent: "hunt",
-      model: { providerID: "fixture", id: "fixture" },
-      time: { created: 0, completed: 1 },
-      content: [
-        {
-          type: "tool",
-          id: "fixture-findingwrite",
-          name: "findingwrite",
-          time: { created: 0, completed: 1 },
-          state: {
-            status: "completed",
-            input: { findings: findings() },
-            content: [{ type: "text", text: "updated" }],
-          },
-        },
-      ],
-    },
-  ])
   const fixture: Plugin.Context = {
     ...props.context,
     data: {
@@ -75,7 +68,13 @@ function FindingStory(props: { context: Plugin.Context }) {
       session: {
         ...props.context.data.session,
         get: () => undefined,
-        message: { ...props.context.data.session.message, list: () => messages() },
+      },
+      location: {
+        ...props.context.data.location,
+        finding: {
+          ...props.context.data.location.finding,
+          list: () => findings(),
+        },
       },
     },
   }
@@ -122,11 +121,14 @@ function FindingStory(props: { context: Plugin.Context }) {
           setFindings((list) => [
             ...list,
             {
-              id: `F${list.length + 1}`,
+              id: `fnd_${list.length + 1}`,
               title: `Follow-up finding ${list.length + 1} with a longer title that wraps`,
               severity: "medium" as FindingSeverity,
               status: "suspected" as FindingStatus,
-              location: "packages/core/src/example.ts:1",
+              location: { file: "packages/core/src/example.ts", line: 1 },
+              evidence: [],
+              verification: [],
+              time: at(0),
             },
           ]),
       },
@@ -155,7 +157,7 @@ function FindingStory(props: { context: Plugin.Context }) {
     <box width={dimensions().width} height={dimensions().height} backgroundColor={theme.background.base}>
       <box flexDirection="row" flexGrow={1} paddingTop={1} paddingLeft={2} paddingRight={2} gap={4}>
         <box flexGrow={1} flexDirection="column">
-          <text fg={theme.text.base}>Fixture findingwrite input</text>
+          <text fg={theme.text.base}>Fixture findings</text>
           <box height={1} />
           <For each={findings()}>
             {(finding, index) => (

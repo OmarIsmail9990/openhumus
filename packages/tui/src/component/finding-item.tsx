@@ -1,8 +1,8 @@
 import { TextAttributes } from "@opentui/core"
 import type { ResolvedTheme } from "@opencode/theme/tui"
-import { findingMarker, type Finding } from "../util/finding"
+import { findingMarker, formatFindingLocation, type FindingInfo } from "../util/finding"
 
-export function FindingItem(props: { theme: ResolvedTheme; finding: Finding }) {
+export function FindingItem(props: { theme: ResolvedTheme; finding: FindingInfo }) {
   const marker = () => {
     if (props.finding.status === "dismissed") return props.theme.text.faint
     if (props.finding.severity === "critical" || props.finding.severity === "high")
@@ -28,7 +28,7 @@ export function FindingItem(props: { theme: ResolvedTheme; finding: Finding }) {
         attributes={props.finding.status === "dismissed" ? TextAttributes.STRIKETHROUGH : undefined}
       >
         {props.finding.title}
-        {props.finding.location ? <span style={{ fg: props.theme.text.faint }}> {props.finding.location}</span> : null}
+        <span style={{ fg: props.theme.text.faint }}> {formatFindingLocation(props.finding.location)}</span>
       </text>
     </box>
   )

@@ -1,8 +1,0 @@
-Record and update the bug findings you have discovered. The user sees them as a live list.
-
-Send the full list on every call; it replaces the previous one. Call it early and often as you investigate, not only once at the end.
-
-- Every finding needs a stable id (F1, F2, ...), a short title, and a severity: critical, high, medium, or low, or info.
-- Set status to `suspected` when you first note a lead, then update it to `confirmed` when you have evidence or `dismissed` when you rule it out.
-- Name the location as file:line and explain in one or two sentences how it fails.
-- Only call it when the list changes.

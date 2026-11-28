@@ -7,6 +7,7 @@ import type {
   AgentInfo,
   CommandInfo,
   ConfigEntry,
+  FindingInfo,
   SessionFormCancelInput,
   FormInfo,
   SessionFormReplyInput,
@@ -111,6 +112,7 @@ type LocationData = {
   agent?: AgentInfo[]
   command?: CommandInfo[]
   config?: ConfigEntry[]
+  finding?: FindingInfo[]
   integration?: IntegrationInfo[]
   mcpServer?: McpServer[]
   mcpResource?: McpResource[]
@@ -1554,6 +1556,9 @@ export function createData(config: CreateDataInput) {
       case "reference.updated":
         refreshLocation("reference", result.location.reference, location)
         break
+      case "finding.updated":
+        refreshLocation("finding", result.location.finding, location)
+        break
       case "integration.updated": {
         refreshUsageLimits(location)
         const active =
@@ -2454,6 +2459,7 @@ export function createData(config: CreateDataInput) {
           result.location.model.sync(location),
           result.location.provider.sync(location),
           result.location.reference.sync(location),
+          result.location.finding.sync(location),
           result.location.skill.sync(location),
           result.shell.sync(location),
           result.session.form.sync("global", location),
@@ -2472,6 +2478,7 @@ export function createData(config: CreateDataInput) {
         result.location.model.invalidate(location)
         result.location.provider.invalidate(location)
         result.location.reference.invalidate(location)
+        result.location.finding.invalidate(location)
         result.location.skill.invalidate(location)
         flags.invalidate(location)
         result.shell.invalidate(location)
@@ -2500,6 +2507,7 @@ export function createData(config: CreateDataInput) {
       model: locationResource("model", (location) => api().model.list({ location }), { alias: true }),
       provider: locationResource("provider", (location) => api().provider.list({ location }), { alias: true }),
       reference: locationResource("reference", (location) => api().reference.list({ location })),
+      finding: locationResource("finding", (location) => api().finding.list({ location })),
       websearch: {
         list(location?: LocationRef) {
           return store.location[locationKey(location ?? defaultLocation())]?.websearch
