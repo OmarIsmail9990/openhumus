@@ -1,6 +1,7 @@
 import type {
   AgentInfo,
   CommandInfo,
+  FindingInfo,
   SessionFormCancelInput,
   FormInfo,
   SessionFormReplyInput,
@@ -140,6 +141,7 @@ export interface Data {
     readonly model: LocationCollection<ModelInfo>
     readonly provider: LocationCollection<ProviderInfo>
     readonly reference: LocationCollection<ReferenceInfo>
+    readonly finding: LocationCollection<FindingInfo>
     readonly skill: LocationCollection<SkillInfo>
   }
 }

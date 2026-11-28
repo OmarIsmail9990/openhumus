@@ -161,6 +161,7 @@ metadata:
         path: AbsolutePath.make("/repo/skills/manual/SKILL.md"),
         content: "# manual",
       },
+      commands: [],
     })
     expect(SkillFile.parse(directory, "/repo/skills/foo.md", "# foo")).toMatchObject({
       _tag: "Parsed",
@@ -173,6 +174,29 @@ metadata:
     expect(
       SkillFile.parse(directory, "/repo/skills/broken.md", "---\ndescription: foo: bar\nmetadata: [\n---\n# broken"),
     ).toEqual({ _tag: "Skipped", reason: "markdown" })
+  })
+
+  test("keeps grouped ids and reads humus/commands", () => {
+    const directory = "/repo/skills"
+    expect(
+      SkillFile.parse(
+        directory,
+        "/repo/skills/recon/bar.md",
+        "---\nmetadata:\n  humus/commands: [recon, scan]\n---\n# bar",
+      ),
+    ).toMatchObject({
+      _tag: "Parsed",
+      skill: { id: Skill.ID.make("recon/bar") },
+      commands: ["recon", "scan"],
+    })
+    expect(SkillFile.parse(directory, "/repo/skills/recon/SKILL.md", "# recon")).toMatchObject({
+      _tag: "Parsed",
+      skill: { id: Skill.ID.make("recon") },
+      commands: [],
+    })
+    expect(
+      SkillFile.parse(directory, "/repo/skills/report/SKILL.md", "---\nmetadata:\n  humus/commands: update\n---\n# r"),
+    ).toMatchObject({ commands: ["update"] })
   })
 })
 

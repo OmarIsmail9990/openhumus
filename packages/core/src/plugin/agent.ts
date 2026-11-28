@@ -16,6 +16,15 @@ Guidelines:
 
 Complete the user's search request efficiently and report your findings clearly.`
 
+const PROMPT_VERIFIER = `You independently verify one bug finding recorded by another agent. You receive only a finding id.
+
+Work in this order:
+1. Call findingread with the id to read the finding: its location, detail, and evidence.
+2. Reproduce or rule out the defect yourself. Read the code and run whatever read-only commands or tests you need. The reporter's conclusion is not enough; the reproduction is what you are checking.
+3. Call findingverify with the same id, a verdict of confirmed or dismissed, and a note saying what you reproduced or ruled out.
+
+Be skeptical. If you cannot reproduce it, or the evidence does not support it, dismiss it. Do not edit files, record new findings, or spawn another agent.`
+
 const PROMPT_TITLE = `You name conversations so the user can find them later in a list of past sessions.
 
 You will receive the first message of a conversation, or for an ongoing conversation its original request and recent messages. Reply with a title for it and nothing else: one line, no quotes, no trailing period, no label such as "Title:".
@@ -89,6 +98,30 @@ export const Plugin = define({
           { action: "read", resource: "*.env.*", effect: "ask" },
           { action: "read", resource: "*.env.example", effect: "allow" },
           { action: "subagent", resource: "*", effect: "deny" },
+          { action: "external_directory", resource: "*", effect: "allow" },
+        )
+      })
+
+      editor.update(Agent.ID.make("hunt-verifier"), (item) => {
+        item.name = Agent.Name.make("Hunt Verifier")
+        item.description =
+          "Independently verifies one Hunt finding by reproducing or ruling it out, then records the verdict."
+        item.system = PROMPT_VERIFIER
+        item.mode = "subagent"
+        item.hidden = true
+        item.permissions.push(
+          { action: "*", resource: "*", effect: "deny" },
+          { action: "read", resource: "*", effect: "allow" },
+          { action: "read", resource: "*.env", effect: "ask" },
+          { action: "read", resource: "*.env.*", effect: "ask" },
+          { action: "read", resource: "*.env.example", effect: "allow" },
+          { action: "grep", resource: "*", effect: "allow" },
+          { action: "glob", resource: "*", effect: "allow" },
+          { action: "shell", resource: "*", effect: "allow" },
+          { action: "webfetch", resource: "*", effect: "allow" },
+          { action: "websearch", resource: "*", effect: "allow" },
+          { action: "findingread", resource: "*", effect: "allow" },
+          { action: "findingverify", resource: "*", effect: "allow" },
           { action: "external_directory", resource: "*", effect: "allow" },
         )
       })

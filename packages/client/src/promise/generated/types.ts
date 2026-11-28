@@ -380,6 +380,18 @@ export type PushRegistered = { publicKey: string }
 
 export type ReferenceGitSource = { type: "git"; repository: string; branch?: string }
 
+export type FindingID = string
+
+export type FindingSeverity = "critical" | "high" | "medium" | "low" | "info"
+
+export type FindingStatus = "suspected" | "confirmed" | "dismissed"
+
+export type FindingLocation = { file: string; line?: number }
+
+export type FindingEvidence = { note: string; time: { created: number } }
+
+export type FindingVerdict = "confirmed" | "dismissed"
+
 export type VcsBranch = { current?: string; default?: string }
 
 export type VcsBase = { name: string; ref: string; source: "reflog" | "default" }
@@ -1057,6 +1069,8 @@ export type MachineInvite = {
 export type PushDeviceSettings = { default: PushLevel }
 
 export type PushBell = { level: PushLevel; until?: number }
+
+export type FindingVerification = { verdict: FindingVerdict; note?: string; time: { created: number } }
 
 export type VcsInfo = { provider?: string; branch: VcsBranch }
 
@@ -2086,6 +2100,15 @@ export type ArtifactUpdated = {
   data: {}
 }
 
+export type FindingUpdated = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "finding.updated"
+  location?: LocationRef
+  data: { projectID: string; id?: string }
+}
+
 export type SessionStatusUpdated = {
   id: EventID
   created: number
@@ -2375,6 +2398,18 @@ export type PushDevice = {
   settings: PushDeviceSettings
   paused: boolean
   sessions: { [x: string]: PushBell }
+  time: { created: number; updated: number }
+}
+
+export type FindingInfo = {
+  id: FindingID
+  title: string
+  severity: FindingSeverity
+  status: FindingStatus
+  location: FindingLocation
+  detail?: string
+  evidence: Array<FindingEvidence>
+  verification: Array<FindingVerification>
   time: { created: number; updated: number }
 }
 
@@ -3112,6 +3147,7 @@ export type V2Event =
   | WebsearchUpdated
   | ExperimentalPushUpdated
   | ArtifactUpdated
+  | FindingUpdated
   | SessionStatusUpdated
   | SessionIdle
   | TuiPromptAppend
@@ -4677,6 +4713,7 @@ export type EventSubscribeInput = {
         | "websearch.updated"
         | "experimental.push.updated"
         | "artifact.updated"
+        | "finding.updated"
         | "session.status"
         | "session.idle"
         | "tui.prompt.append"
@@ -5039,6 +5076,14 @@ export type ShellRemoveOutput = void
 export type ReferenceListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type ReferenceListOutput = { location: LocationPublicRef; data: Array<ReferenceInfo> }
+
+export type FindingListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+
+export type FindingListOutput = { location: LocationPublicRef; data: Array<FindingInfo> }
+
+export type FindingClearInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+
+export type FindingClearOutput = void
 
 export type WorktreeListInput = { readonly projectID: string }
 

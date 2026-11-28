@@ -66,6 +66,7 @@ import { useEditorContext } from "../../context/editor"
 import { useDialog } from "../../ui/dialog"
 import { DialogSelect } from "../../ui/dialog-select"
 import { DialogSessionRename } from "../../component/dialog-session-rename"
+import { FindingItem } from "../../component/finding-item"
 import { TodoItem } from "../../component/todo-item"
 import { DialogImagePreview } from "../../component/dialog-image-preview"
 import { createMediaSource } from "../../component/media-source"
@@ -127,6 +128,7 @@ import { createSingleFlight } from "../../util/single-flight"
 import { createDelayedPresence } from "../../util/delayed-presence"
 import { SessionLocationMissing } from "./location-missing"
 import { isRecord } from "../../util/record"
+import { isFindingInfo } from "../../util/finding"
 import { parseTodos } from "../../util/todo"
 import { createHistoryPrepend } from "./history"
 import { context, use, type PendingAction } from "./render-context"
@@ -2649,6 +2651,9 @@ function ToolPart(props: { part: SessionMessageAssistantTool; images?: boolean }
       <Match when={display() === "todowrite"}>
         <TodoWrite {...toolprops} />
       </Match>
+      <Match when={display() === "findingwrite"}>
+        <FindingWrite {...toolprops} />
+      </Match>
       <Match when={display() === "question"}>
         <Question {...toolprops} />
       </Match>
@@ -3631,6 +3636,32 @@ function TodoWrite(props: ToolProps) {
           part={props.part}
         >
           {props.part.state.status === "error" ? "Todo update failed" : "Cleared todos"}
+        </InlineTool>
+      </Match>
+    </Switch>
+  )
+}
+
+function FindingWrite(props: ToolProps) {
+  const theme = useTheme()
+  const finding = createMemo(() => (isFindingInfo(props.metadata.finding) ? props.metadata.finding : undefined))
+  return (
+    <Switch>
+      <Match when={props.part.state.status === "completed" && finding() !== undefined}>
+        <BlockTool title="# Findings" part={props.part}>
+          <box>
+            <Show when={finding()}>{(item) => <FindingItem theme={theme} finding={item()} />}</Show>
+          </box>
+        </BlockTool>
+      </Match>
+      <Match when={true}>
+        <InlineTool
+          icon="⚑"
+          pending="Recording finding…"
+          complete={props.part.state.status === "completed" || props.part.state.status === "error"}
+          part={props.part}
+        >
+          {props.part.state.status === "error" ? "Finding update failed" : "Finding recorded"}
         </InlineTool>
       </Match>
     </Switch>

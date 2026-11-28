@@ -8,6 +8,7 @@ import { Config } from "./config.js"
 import { Credential } from "./credential.js"
 import { Durable } from "./durable-event-manifest.js"
 import { Event } from "./event.js"
+import { Finding } from "./finding.js"
 import { FileSystem } from "./filesystem.js"
 import { FileSystemV1 } from "./filesystem-v1.js"
 import { Form } from "./form.js"
@@ -71,6 +72,7 @@ const featureDefinitions = Event.inventory(
   ...WebSearch.Event.Definitions,
   ...Push.Event.Definitions,
   ...Artifact.Event.Definitions,
+  ...Finding.Event.Definitions,
 )
 
 export const ServerDefinitions = Event.inventory(

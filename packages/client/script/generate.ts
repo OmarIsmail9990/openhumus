@@ -18,6 +18,7 @@ import { Event } from "@opencode/schema/event"
 import { EventLog } from "@opencode/schema/event-log"
 import { FileDiff } from "@opencode/schema/file-diff"
 import { FileSystem } from "@opencode/schema/filesystem"
+import { Finding } from "@opencode/schema/finding"
 import { Form } from "@opencode/schema/form"
 import { Generate } from "@opencode/schema/generate"
 import { Instruction } from "@opencode/schema/instruction"
@@ -78,6 +79,7 @@ const effectTypeReferences = [
   ...namespaceTypes("EventLog", "@opencode/schema/event-log", EventLog),
   ...namespaceTypes("FileDiff", "@opencode/schema/file-diff", FileDiff),
   ...namespaceTypes("FileSystem", "@opencode/schema/filesystem", FileSystem),
+  ...namespaceTypes("Finding", "@opencode/schema/finding", Finding),
   ...namespaceTypes("Form", "@opencode/schema/form", Form),
   ...namespaceTypes("Generate", "@opencode/schema/generate", Generate),
   ...namespaceTypes("Instruction", "@opencode/schema/instruction", Instruction),

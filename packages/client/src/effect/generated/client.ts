@@ -310,6 +310,10 @@ import type {
   ShellRemoveOutput,
   ReferenceListInput,
   ReferenceListOutput,
+  FindingListInput,
+  FindingListOutput,
+  FindingClearInput,
+  FindingClearOutput,
   WorktreeListInput,
   WorktreeListOutput,
   WorktreeCreateInput,
@@ -2003,6 +2007,21 @@ const EndpointReferenceList = (raw: RawClient["server.reference"]) => (input?: R
 
 const adaptGroupReference = (raw: RawClient["server.reference"]) => ({ list: EndpointReferenceList(raw) })
 
+const EndpointFindingList = (raw: RawClient["server.finding"]) => (input?: FindingListInput) =>
+  preserveEffect<FindingListOutput>()(
+    raw["finding.list"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointFindingClear = (raw: RawClient["server.finding"]) => (input?: FindingClearInput) =>
+  preserveEffect<FindingClearOutput>()(
+    raw["finding.clear"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const adaptGroupFinding = (raw: RawClient["server.finding"]) => ({
+  list: EndpointFindingList(raw),
+  clear: EndpointFindingClear(raw),
+})
+
 const EndpointWorktreeList = (raw: RawClient["server.worktree"]) => (input: WorktreeListInput) =>
   preserveEffect<WorktreeListOutput>()(
     raw["worktree.list"]({ query: { projectID: input["projectID"] } }).pipe(Effect.mapError(mapClientError)),
@@ -2211,6 +2230,7 @@ const adaptClient = (raw: RawClient) => {
     pty: adaptGroupPty(raw["server.pty"]),
     shell: adaptGroupShell(raw["server.shell"]),
     reference: adaptGroupReference(raw["server.reference"]),
+    finding: adaptGroupFinding(raw["server.finding"]),
     worktree: adaptGroupWorktree(raw["server.worktree"]),
     vcs: adaptGroupVcs(raw["server.vcs"]),
     debug: adaptGroupDebug(raw["server.debug"]),

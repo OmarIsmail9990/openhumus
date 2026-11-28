@@ -1311,7 +1311,7 @@ test.describe("pages open before slow data", () => {
           content: "Review code",
         },
         { id: "opencode", name: "OpenCode", path: "skill://opencode/SKILL.md", content: "OpenCode help" },
-        { id: "report", name: "Report", path: "skill://report/SKILL.md", content: "Report bugs" },
+        { id: "opencode-report", name: "Report", path: "skill://opencode-report/SKILL.md", content: "Report bugs" },
         { id: "browser", name: "Browser", path: "skill://browser/SKILL.md", content: "Browser help" },
         { id: "funnel", name: "Funnel analytics", path: "skill://funnel/SKILL.md", content: "Analyze the funnel" },
       ],

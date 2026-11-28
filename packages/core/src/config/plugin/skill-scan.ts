@@ -31,9 +31,11 @@ export const scan = Effect.fn("SkillScan.scan")(function* (root: string) {
       files.push(skill.path)
       continue
     }
-    if (item.depth === 0)
+    if (item.depth <= 1)
       files.push(
-        ...children.filter((child) => child.type === "File" && child.name.endsWith(".md")).map((child) => child.path),
+        ...children
+          .filter((child) => child.type === "File" && child.name.endsWith(".md") && child.name !== "README.md")
+          .map((child) => child.path),
       )
     if (item.depth < MAX_DEPTH)
       queue.push(

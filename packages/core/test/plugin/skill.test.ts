@@ -34,7 +34,7 @@ describe("SkillPlugin.Plugin", () => {
         }),
       ).pipe(Effect.provide(config()), Effect.provide(Flag.testLayer()))
       const skills = yield* skill.list()
-      const report = skills.find((item) => item.id === "report")
+      const report = skills.find((item) => item.id === "opencode-report")
 
       expect(skills).toContainEqual(
         expect.objectContaining({
@@ -46,9 +46,9 @@ describe("SkillPlugin.Plugin", () => {
       )
       expect(skills).toContainEqual(
         expect.objectContaining({
-          id: "report",
+          id: "opencode-report",
           name: "Report",
-          path: "skill://report/SKILL.md",
+          path: "skill://opencode-report/SKILL.md",
           description: expect.stringContaining("opencode issue"),
         }),
       )
@@ -69,7 +69,7 @@ describe("SkillPlugin.Plugin", () => {
           },
         }),
       )
-      const report = (yield* skill.list()).find((item) => item.id === "report")
+      const report = (yield* skill.list()).find((item) => item.id === "opencode-report")
       expect(report?.content).toContain("- Active plugins: -disabled, local.ts, package-plugin, package-plugin")
     }).pipe(
       Effect.provide(
