@@ -2,7 +2,7 @@
   <img src=".github/assets/humus-logo.svg" alt="Humus" width="368">
 </p>
 
-<p align="center"><strong>Find the bugs before your users do.</strong></p>
+<p align="center"><strong>Find the bugs before others do.</strong></p>
 
 ---
 
@@ -131,7 +131,9 @@ bun run dev:web        # Browser app
 
 ### Build and install the `humus` binary
 
-Build the standalone binary for this platform, then install it onto your `$PATH`:
+Build the standalone binary for this platform, then install it onto your `PATH`.
+
+On macOS and Linux:
 
 ```bash
 cd packages/cli
@@ -141,13 +143,28 @@ cd ../..
 ./install --binary "$(ls packages/cli/dist/cli-*/bin/humus | head -1)"
 ```
 
-The `install` script copies the binary into `$HOME/.opencode/bin` and adds it to your shell config.
-Open a new terminal (or run `exec $SHELL`) so the change takes effect, then verify:
+On Windows, build the same way and run the installer from **Git Bash** (the `install` script is
+bash-based). The Windows build produces `humus.exe`:
+
+```bash
+cd packages/cli
+bun run script/build.ts --single --skip-install
+cd ../..
+
+./install --binary "$(ls packages/cli/dist/cli-*/bin/humus.exe | head -1)"
+```
+
+The `install` script copies the binary into `$HOME/.opencode/bin` (`%USERPROFILE%\.opencode\bin`
+on Windows) and adds it to your shell config. On Windows it also adds that directory to your user
+`PATH`. Open a new terminal (or reload your shell) so the change takes effect, then verify:
 
 ```bash
 humus --version
 humus
 ```
+
+To run the Windows build without the installer, execute it directly from
+`packages/cli/dist/cli-*/bin/humus.exe` or copy it into a directory that is already on your `PATH`.
 
 ### Package managers (upstream OpenCode, not Humus)
 
