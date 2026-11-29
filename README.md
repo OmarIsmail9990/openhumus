@@ -105,24 +105,53 @@ Hunt may freely edit files to build proof-of-concepts and reproduction tests. Wh
 
 ## Installation
 
-### From this source checkout
+> [!IMPORTANT]
+> Humus is installed by building it from this source checkout. There is no published Humus release
+> yet: the `@opencode/*` packages on npm, Homebrew, mise, and Nix, and the `opencode-desktop-*`
+> downloads, install upstream OpenCode — not Humus.
+
+### Prerequisites
+
+- [Git](https://git-scm.com)
+- [Bun](https://bun.sh) — the repository pins `bun@1.4.4`
+
+### Run from source
+
+No build step is needed to try the latest changes:
 
 ```bash
 git clone https://github.com/OmarIsmail9990/openhumus
 cd openhumus
 bun install
 
-bun run dev            # Terminal UI
+bun run dev            # Terminal UI (TUI)
 bun run dev:desktop    # Desktop app
 bun run dev:web        # Browser app
-bun run dev:live       # TUI against the running background server
 ```
 
-The CLI binary is `humus`. After a local build, the `install` script installs it to `$HOME/.opencode/bin`.
+### Build and install the `humus` binary
 
-### Package managers
+Build the standalone binary for this platform, then install it onto your `$PATH`:
 
-Humus builds on the OpenCode distribution, so the upstream packages are a convenient base:
+```bash
+cd packages/cli
+bun run script/build.ts --single --skip-install
+cd ../..
+
+./install --binary "$(ls packages/cli/dist/cli-*/bin/humus | head -1)"
+```
+
+The `install` script copies the binary into `$HOME/.opencode/bin` and adds it to your shell config.
+Open a new terminal (or run `exec $SHELL`) so the change takes effect, then verify:
+
+```bash
+humus --version
+humus
+```
+
+### Package managers (upstream OpenCode, not Humus)
+
+These channels publish upstream OpenCode and do **not** include Humus branding or Hunt mode:
 
 ```bash
 npm i -g @opencode/cli@latest          # or bun/pnpm/yarn
@@ -131,19 +160,17 @@ mise use -g opencode                   # any OS
 nix run github:anomalyco/opencode      # Nix
 ```
 
-> [!TIP]
-> Remove versions older than 0.1.x before installing.
+### Desktop app
 
-### Desktop app (BETA)
+No Humus desktop binary is published yet — the `opencode-desktop-*` artifacts are upstream OpenCode.
+Build and run the desktop app from source instead:
 
-Humus is also available as a desktop application, built on the same server and client as the TUI.
+```bash
+bun install
+bun run dev:desktop
+```
 
-| Platform              | Download                         |
-| --------------------- | -------------------------------- |
-| macOS (Apple Silicon) | `opencode-desktop-mac-arm64.dmg` |
-| macOS (Intel)         | `opencode-desktop-mac-x64.dmg`   |
-| Windows               | `opencode-desktop-win-x64.exe`   |
-| Linux                 | `.deb`, `.rpm`, or `.AppImage`   |
+See [`packages/desktop/README.md`](packages/desktop/README.md) for packaging details.
 
 ## Quick start
 

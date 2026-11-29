@@ -238,7 +238,7 @@ const source = {
   "ui.promptInput.uploading": "{{percent}}%",
   "ui.promptInput.label": "Prompt",
   "ui.promptInput.placeholder.shell": "Enter shell command…",
-  "ui.promptInput.placeholder.normal": "Ask anything, {{slash}} for commands, {{at}} for context…",
+  "ui.promptInput.placeholder.normal": 'Hunt any target "Start hunting this target for IDOR"',
   "ui.promptInput.placeholder.followUp": "Add follow-up, {{slash}} for commands, {{at}} for context…",
   "ui.promptInput.add": "Add images and files",
   "ui.promptInput.attachments": "Images and files",

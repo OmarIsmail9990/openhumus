@@ -10,20 +10,21 @@ NC='\033[0m' # No Color
 
 usage() {
     cat <<EOF
-OpenCode Installer
+Humus Installer
 
 Usage: install.sh [options]
 
 Options:
     -h, --help              Display this help message
-    -v, --version <version> Install a specific version (e.g., 0.0.0-beta-17236)
-    -b, --binary <path>     Install from a local binary instead of downloading
+    -b, --binary <path>     Install a local humus binary
         --no-modify-path    Don't modify shell config files (.zshrc, .bashrc, etc.)
 
 Examples:
-    curl -fsSL https://opencode.ai/v2/install | bash
-    curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 0.0.0-beta-17236
-    ./install --binary /path/to/opencode
+    ./install --binary packages/cli/dist/cli-linux-x64/bin/humus
+    ./install --binary /path/to/humus --no-modify-path
+
+Build the binary first from a source checkout:
+    cd packages/cli && bun run script/build.ts --single --skip-install
 EOF
 }
 
@@ -371,6 +372,17 @@ install_from_binary() {
     chmod 755 "$INSTALL_DIR/$installed_binary"
 }
 
+if [ -n "$binary_path" ]; then
+    install_from_binary
+else
+    # Humus has no published release channel yet, so there is nothing to download.
+    print_message error "No prebuilt Humus binary is published yet."
+    print_message info "Build it from a source checkout, then install it with --binary:"
+    print_message info "  cd packages/cli && bun run script/build.ts --single --skip-install"
+    print_message info "  ./install --binary packages/cli/dist/cli-*/bin/humus"
+    exit 1
+fi
+
 path_added=false
 add_to_path() {
     local config_file=$1
@@ -423,7 +435,7 @@ if [[ "$no_modify_path" != "true" ]]; then
         fi
     done
 
-    # A new Mac has no ~/.zshrc, so create the shell's main config file rather than leaving opencode off PATH.
+    # A new Mac has no ~/.zshrc, so create the shell's main config file rather than leaving humus off PATH.
     if [[ -z $config_file ]]; then
         case $current_shell in
             zsh) new_config_file="${ZDOTDIR:-$HOME}/.zshrc" ;;
@@ -476,7 +488,7 @@ echo -e "${MUTED}█░░█ █░░█ █▀▀▀ █░░█ ${NC}█░
 echo -e "${MUTED}▀▀▀▀ █▀▀▀ ▀▀▀▀ ▀  ▀ ${NC}▀▀▀▀ ▀▀▀▀ ▀▀▀▀ ▀▀▀▀"
 echo -e ""
 echo -e ""
-echo -e "${MUTED}OpenCode includes free models, to start:${NC}"
+echo -e "${MUTED}Humus is installed, to start:${NC}"
 echo -e ""
 if [[ $path_added == "true" ]]; then
     echo -e "exec \$SHELL   ${MUTED}# Reload PATH (or open a new terminal)${NC}"
@@ -484,6 +496,6 @@ fi
 echo -e "cd <project>  ${MUTED}# Open directory${NC}"
 echo -e "humus         ${MUTED}# Run command${NC}"
 echo -e ""
-echo -e "${MUTED}For more information visit ${NC}https://opencode.ai/docs"
+echo -e "${MUTED}For more information visit ${NC}https://github.com/OmarIsmail9990/openhumus#readme"
 echo -e ""
 echo -e ""

@@ -1,6 +1,8 @@
-# OpenCode Desktop
+# Humus Desktop
 
-The OpenCode Desktop app, built with Electron.
+The Humus Desktop app, built with Electron. It is the desktop client for a Humus source build; no Humus
+desktop installer is published, and the `opencode-desktop-*` artifacts referenced below are upstream
+OpenCode.
 
 ## Development
 

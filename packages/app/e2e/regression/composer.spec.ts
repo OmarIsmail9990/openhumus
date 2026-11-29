@@ -1531,7 +1531,7 @@ test("the shell shortcut toggles modes and keeps explicit bindings", async ({ pa
 })
 
 for (const row of [
-  { state: "an idle", copy: "Ask anything, / for commands, @ for context…" },
+  { state: "an idle", copy: 'Hunt any target "Start hunting this target for IDOR"' },
   { state: "a running", copy: followUp, sessionStatus: { ses_placeholder: { type: "running" } } },
   {
     state: "an idle queued",
@@ -1570,7 +1570,7 @@ test("a sent shell command returns the composer to prompt mode, and ! enters she
   })
 
   const scroll = page.locator('[data-component="composer-scroll"]')
-  await expect(scroll).toHaveText("Ask anything, / for commands, @ for context…")
+  await expect(scroll).toHaveText('Hunt any target "Start hunting this target for IDOR"')
   await editor.pressSequentially("!")
   await expect(scroll).toHaveText("Enter shell command… git status")
   await editor.pressSequentially("git status")
@@ -1582,7 +1582,7 @@ test("a sent shell command returns the composer to prompt mode, and ! enters she
   await editor.press("Enter")
   expect((await sent).postDataJSON()).toMatchObject({ command: "git status" })
   await expect(editor).toBeEmpty()
-  await expect(scroll).toHaveText("Ask anything, / for commands, @ for context…")
+  await expect(scroll).toHaveText('Hunt any target "Start hunting this target for IDOR"')
   await expect(page.getByRole("button", { name: /^Exit/ })).toHaveCount(0)
 
   // The editor reads the draft's mode, so it agrees with the draft the send reset.
