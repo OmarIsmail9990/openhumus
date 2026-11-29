@@ -16,15 +16,18 @@ Usage: install.sh [options]
 
 Options:
     -h, --help              Display this help message
+    -v, --version <version> Install a specific version (e.g., 1.0.0 or humus-v1.0.0)
     -b, --binary <path>     Install a local humus binary
         --no-modify-path    Don't modify shell config files (.zshrc, .bashrc, etc.)
 
 Examples:
+    curl -fsSL https://raw.githubusercontent.com/OmarIsmail9990/openhumus/dev/install | bash
+    ./install --version humus-v1.0.0
     ./install --binary packages/cli/dist/cli-linux-x64/bin/humus
-    ./install --binary /path/to/humus --no-modify-path
 
-Build the binary first from a source checkout:
+Build a binary from a source checkout and install it locally:
     cd packages/cli && bun run script/build.ts --single --skip-install
+    ./install --binary packages/cli/dist/cli-linux-x64/bin/humus
 EOF
 }
 
@@ -170,50 +173,57 @@ else
       target="$target-musl"
     fi
 
-    if ! command -v tar >/dev/null 2>&1; then
+    if [ "$os" = "linux" ] && ! command -v tar >/dev/null 2>&1; then
         echo -e "${RED}Error: 'tar' is required but not installed.${NC}"
         exit 1
     fi
+    if [ "$os" = "darwin" ] && ! command -v unzip >/dev/null 2>&1; then
+        echo -e "${RED}Error: 'unzip' is required but not installed.${NC}"
+        exit 1
+    fi
+    # Git Bash on Windows usually ships without unzip, but powershell.exe can expand the archive.
+    if [ "$os" = "windows" ] && ! command -v unzip >/dev/null 2>&1 && ! command -v powershell.exe >/dev/null 2>&1; then
+        echo -e "${RED}Error: 'unzip' or PowerShell is required to extract the Humus archive.${NC}"
+        exit 1
+    fi
 
-    package_scope="@opencode"
+    # Humus publishes a prebuilt archive per target as a GitHub Release asset.
+    repo="OmarIsmail9990/openhumus"
     if [ -z "$requested_version" ]; then
-        metadata=$(curl -fsSL https://opencode.ai/update/api/latest/cli/npm || true)
-        specific_version=$(echo "$metadata" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')
-        package=$(echo "$metadata" | sed -n 's/.*"package":"\([^"]*\)".*/\1/p')
-
-        if [ -z "$specific_version" ] || [ -z "$package" ]; then
-            echo -e "${RED}Failed to fetch version information${NC}"
+        specific_version=$(curl -fsSL --max-time 30 "https://api.github.com/repos/$repo/releases?per_page=100" \
+            | grep -o '"tag_name": *"humus-v[^"]*"' | head -n 1 | sed 's/.*"humus-v\([^"]*\)"$/\1/' || true)
+        if [ -z "$specific_version" ]; then
+            echo -e "${RED}Failed to find a published Humus release${NC}"
+            echo -e "${MUTED}See https://github.com/$repo/releases${NC}"
             exit 1
         fi
-        package_scope="${package%/cli}"
     else
-        # Strip leading 'v' if present
-        requested_version="${requested_version#v}"
-        specific_version=$requested_version
+        # Accept bare, v-prefixed, and humus-v-prefixed versions.
+        specific_version="${requested_version#humus-}"
+        specific_version="${specific_version#v}"
     fi
 
-    package_name="$package_scope/cli-$target"
-    http_status=$(curl -s -o /dev/null -w "%{http_code}" "https://registry.npmjs.org/$package_scope%2fcli-$target/$specific_version" || true)
-    # Older clients install the minimum release before they can migrate package names.
-    if [ "$http_status" = "404" ] && [ -n "$requested_version" ]; then
-        package_name="@opencode-ai/cli-$target"
-        http_status=$(curl -s -o /dev/null -w "%{http_code}" "https://registry.npmjs.org/@opencode-ai%2fcli-$target/$specific_version" || true)
+    tag="humus-v$specific_version"
+    if [ "$os" = "linux" ]; then
+        filename="$SOURCE_APP-$target.tar.gz"
+    else
+        filename="$SOURCE_APP-$target.zip"
     fi
-    if [ "$http_status" = "404" ]; then
-        echo -e "${RED}Error: Version ${specific_version} is not available for $target${NC}"
-        echo -e "${MUTED}Available versions: https://www.npmjs.com/package/$package_name?activeTab=versions${NC}"
-        exit 1
-    fi
-    if [ "$http_status" != "200" ]; then
-        echo -e "${RED}Failed to fetch package information${NC}"
-        exit 1
-    fi
-
-    filename="cli-$target-$specific_version.tgz"
-    url="https://registry.npmjs.org/$package_name/-/$filename"
+    url="https://github.com/$repo/releases/download/$tag/$filename"
     binary_name="$SOURCE_APP"
     if [ "$os" = "windows" ]; then
         binary_name="$SOURCE_APP.exe"
+    fi
+
+    http_status=$(curl -sIL -o /dev/null -w "%{http_code}" "$url" || true)
+    if [ "$http_status" = "404" ]; then
+        echo -e "${RED}Error: Humus v${specific_version} is not available for $target${NC}"
+        echo -e "${MUTED}Available releases: https://github.com/$repo/releases${NC}"
+        exit 1
+    fi
+    if [ "$http_status" != "200" ]; then
+        echo -e "${RED}Failed to fetch release information${NC}"
+        exit 1
     fi
 fi
 
@@ -329,6 +339,30 @@ download_with_progress() {
     return $ret
 }
 
+verify_checksum() {
+    local file="$1" name="$2" sha_tool="" expected="" actual=""
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha_tool="sha256sum"
+    elif command -v shasum >/dev/null 2>&1; then
+        sha_tool="shasum -a 256"
+    fi
+    if [ -z "$sha_tool" ]; then
+        print_message warning "${MUTED}No sha256 tool available; skipping checksum verification.${NC}"
+        return 0
+    fi
+    expected=$(curl -fsSL "${url%/*}/SHA256SUMS" 2>/dev/null | grep -F "  $name" | awk '{print $1}' | head -n 1)
+    if [ -z "$expected" ]; then
+        print_message warning "${MUTED}No published checksum for $name; skipping verification.${NC}"
+        return 0
+    fi
+    actual=$($sha_tool "$file" | awk '{print $1}')
+    if [ "$expected" != "$actual" ]; then
+        print_message error "Checksum mismatch for $name (expected $expected, got $actual)." >&2
+        exit 1
+    fi
+    print_message info "${MUTED}Verified ${NC}$name ${MUTED}checksum.${NC}"
+}
+
 download_and_install() {
     print_message info "\n${MUTED}Installing ${NC}$APP ${MUTED}version: ${NC}$specific_version"
     local tmp_dir="${TMPDIR:-/tmp}/opencode_install_$$"
@@ -352,12 +386,21 @@ download_and_install() {
         fi
     fi
 
-    tar -xzf "$tmp_dir/$filename" -C "$tmp_dir"
+    verify_checksum "$tmp_dir/$filename" "$filename"
+
+    if [ "$os" = "linux" ]; then
+        tar -xzf "$tmp_dir/$filename" -C "$tmp_dir"
+    elif command -v unzip >/dev/null 2>&1; then
+        unzip -q "$tmp_dir/$filename" -d "$tmp_dir"
+    else
+        # Windows without unzip: hand the archive to PowerShell (cygpath converts the MSYS paths).
+        powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$(cygpath -w "$tmp_dir/$filename")' -DestinationPath '$(cygpath -w "$tmp_dir")' -Force"
+    fi
     local installed_binary="$APP"
     if [ "$os" = "windows" ]; then
         installed_binary="$APP.exe"
     fi
-    mv "$tmp_dir/package/bin/$binary_name" "$INSTALL_DIR/$installed_binary"
+    mv "$tmp_dir/$binary_name" "$INSTALL_DIR/$installed_binary"
     chmod 755 "$INSTALL_DIR/$installed_binary"
     cleanup_download
 }
@@ -375,12 +418,8 @@ install_from_binary() {
 if [ -n "$binary_path" ]; then
     install_from_binary
 else
-    # Humus has no published release channel yet, so there is nothing to download.
-    print_message error "No prebuilt Humus binary is published yet."
-    print_message info "Build it from a source checkout, then install it with --binary:"
-    print_message info "  cd packages/cli && bun run script/build.ts --single --skip-install"
-    print_message info "  ./install --binary packages/cli/dist/cli-*/bin/humus"
-    exit 1
+    check_version
+    download_and_install
 fi
 
 path_added=false

@@ -1,0 +1,130 @@
+name: humus-release
+run-name: "humus release ${{ inputs.version || github.ref_name }}"
+
+# Builds the humus CLI for every supported target and attaches the archives to a GitHub Release.
+# The install script downloads humus-<target>.tar.gz (Linux) or humus-<target>.zip (macOS and
+# Windows) plus SHA256SUMS from that release, so installing humus never requires the source
+# checkout. See ./install and the Installation section of README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (for example 2.4.1). Defaults to the root package.json version."
+        required: false
+        type: string
+  push:
+    tags:
+      - "humus-v*"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "$INPUT_VERSION" ]; then
+            version="$INPUT_VERSION"
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            version="${GITHUB_REF_NAME}"
+          else
+            version=$(grep -m1 '"version"' package.json | sed 's/.*"version": *"\([^"]*\)".*/\1/')
+          fi
+          version="${version#humus-v}"
+          version="${version#v}"
+          if [ -z "$version" ]; then
+            echo "Could not resolve a version." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=humus-v$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # Build a release (non-preview) binary so `humus --version` reports the release version.
+      OPENCODE_CHANNEL: latest
+      OPENCODE_VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+      - name: Build the CLI for every target
+        working-directory: packages/cli
+        run: bun run build && rm -rf dist/.bun
+        env:
+          BUN_COMPILE_RELEASE: bun-v1.4.4
+          GH_TOKEN: ${{ github.token }} # read-only; raises the rate limit for Bun release downloads
+      - name: Package release archives
+        run: |
+          set -euo pipefail
+          if ! command -v zip >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends zip
+          fi
+          mkdir -p dist/archives
+          for dir in packages/cli/dist/cli-*/; do
+            target=${dir#packages/cli/dist/cli-}
+            target=${target%/}
+            case "$target" in
+              linux-*) ext=tar.gz; bin=humus ;;
+              windows-*) ext=zip; bin=humus.exe ;;
+              *) ext=zip; bin=humus ;;
+            esac
+            src="packages/cli/dist/cli-$target/bin/$bin"
+            out="dist/archives/humus-$target.$ext"
+            test -f "$src"
+            if [ "$ext" = "tar.gz" ]; then
+              tar --mtime=@0 --owner=0 --group=0 --numeric-owner -czf "$out" -C "packages/cli/dist/cli-$target/bin" "$bin"
+            else
+              zip -X -q -j "$out" "$src"
+            fi
+          done
+          (cd dist/archives && sha256sum humus-* > SHA256SUMS)
+          cat dist/archives/SHA256SUMS
+      - name: Upload archives
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: humus-archives
+          path: dist/archives
+          if-no-files-found: error
+
+  release:
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download archives
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: humus-archives
+          path: dist/archives
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --title "Humus $VERSION" --notes "Prebuilt Humus $VERSION binaries for every supported platform."
+          gh release upload "$TAG" dist/archives/* --clobber
+          echo "Published https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"

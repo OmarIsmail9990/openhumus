@@ -105,19 +105,66 @@ Hunt may freely edit files to build proof-of-concepts and reproduction tests. Wh
 
 ## Installation
 
+The installer downloads a prebuilt binary, so no source checkout or `bun install` is needed. It
+installs to `$HOME/.opencode/bin` (`%USERPROFILE%\.opencode\bin` on Windows) and adds that
+directory to your shell config. On Windows it also adds the directory to your user `PATH`.
+
+### macOS and Linux
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/OmarIsmail9990/openhumus/dev/install | bash
+```
+
+### Windows
+
+Run the PowerShell installer (no Git required):
+
+```powershell
+irm https://raw.githubusercontent.com/OmarIsmail9990/openhumus/dev/install.ps1 | iex
+```
+
+Alternatively, from **Git Bash** the bash installer works as well:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/OmarIsmail9990/openhumus/dev/install | bash
+```
+
+Open a new terminal (or reload your shell) so the `PATH` change takes effect, then verify:
+
+```bash
+humus --version
+humus
+```
+
+### Install a specific version
+
+Pass a release tag with `VERSION` (or `--version` when running the script from a checkout). Tags
+use the `humus-v` prefix, but a bare or `v`-prefixed version works too:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/OmarIsmail9990/openhumus/dev/install | VERSION=humus-v1.0.0 bash
+```
+
+On Windows, pass `-Version` to the script block:
+
+```powershell
+$s = [scriptblock]::Create((irm https://raw.githubusercontent.com/OmarIsmail9990/openhumus/dev/install.ps1))
+& $s -Version humus-v1.0.0
+```
+
+Each release publishes a `humus-<target>.tar.gz` (Linux) or `humus-<target>.zip` (macOS and
+Windows) asset together with `SHA256SUMS`, which the installer verifies when a checksum tool is
+available. See [Releases](https://github.com/OmarIsmail9990/openhumus/releases) for the available
+targets.
+
 > [!IMPORTANT]
-> Humus is installed by building it from this source checkout. There is no published Humus release
-> yet: the `@opencode/*` packages on npm, Homebrew, mise, and Nix, and the `opencode-desktop-*`
+> The `@opencode/*` packages on npm, Homebrew, mise, and Nix, and the `opencode-desktop-*`
 > downloads, install upstream OpenCode — not Humus.
 
-### Prerequisites
+### From a source checkout
 
-- [Git](https://git-scm.com)
-- [Bun](https://bun.sh) — the repository pins `bun@1.4.4`
-
-### Run from source
-
-No build step is needed to try the latest changes:
+To run or build Humus from source, install [Git](https://git-scm.com) and
+[Bun](https://bun.sh) (the repository pins `bun@1.4.4`), then:
 
 ```bash
 git clone https://github.com/OmarIsmail9990/openhumus
@@ -129,11 +176,8 @@ bun run dev:desktop    # Desktop app
 bun run dev:web        # Browser app
 ```
 
-### Build and install the `humus` binary
-
-Build the standalone binary for this platform, then install it onto your `PATH`.
-
-On macOS and Linux:
+To install a locally built binary instead of a downloaded one, build for this platform and pass it
+with `--binary`:
 
 ```bash
 cd packages/cli
@@ -143,28 +187,10 @@ cd ../..
 ./install --binary "$(ls packages/cli/dist/cli-*/bin/humus | head -1)"
 ```
 
-On Windows, build the same way and run the installer from **Git Bash** (the `install` script is
-bash-based). The Windows build produces `humus.exe`:
-
-```bash
-cd packages/cli
-bun run script/build.ts --single --skip-install
-cd ../..
-
-./install --binary "$(ls packages/cli/dist/cli-*/bin/humus.exe | head -1)"
-```
-
-The `install` script copies the binary into `$HOME/.opencode/bin` (`%USERPROFILE%\.opencode\bin`
-on Windows) and adds it to your shell config. On Windows it also adds that directory to your user
-`PATH`. Open a new terminal (or reload your shell) so the change takes effect, then verify:
-
-```bash
-humus --version
-humus
-```
-
-To run the Windows build without the installer, execute it directly from
-`packages/cli/dist/cli-*/bin/humus.exe` or copy it into a directory that is already on your `PATH`.
+On Windows the build produces `humus.exe`; run the same commands and use
+`$(ls packages/cli/dist/cli-*/bin/humus.exe | head -1)`. To run it without installing, execute it
+directly from `packages/cli/dist/cli-*/bin/humus.exe` or copy it into a directory already on your
+`PATH`.
 
 ### Package managers (upstream OpenCode, not Humus)
 
