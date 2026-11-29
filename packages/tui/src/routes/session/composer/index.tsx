@@ -1,7 +1,7 @@
 import { createEffect, createMemo, For, onCleanup, Show } from "solid-js"
 import { TextAttributes } from "@opentui/core"
 import { useTheme } from "../../../context/theme"
-import { SplitBorder } from "../../../ui/border"
+import { RoundedBorder } from "../../../ui/border"
 import { Keymap } from "../../../context/keymap"
 import { SubagentsTab } from "./subagents-tab"
 import { ShellTab } from "./shell-tab"
@@ -69,8 +69,7 @@ export function Composer(props: ComposerProps) {
     <ComposerContext.Provider value={ctx}>
       <box flexShrink={0} visible={props.open}>
         <box
-          {...SplitBorder}
-          border={["left"]}
+          {...RoundedBorder}
           borderColor={theme.border.base}
           backgroundColor={theme.background.raised.base}
           paddingLeft={1}

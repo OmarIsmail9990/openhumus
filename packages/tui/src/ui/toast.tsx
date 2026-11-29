@@ -2,7 +2,7 @@ import { createContext, createSignal, onCleanup, useContext, type ParentProps, S
 import { createStore } from "solid-js/store"
 import { useTheme } from "../context/theme"
 import { useRenderer, useTerminalDimensions } from "@opentui/solid"
-import { SplitBorder } from "./border"
+import { RoundedBorder } from "./border"
 import { TextAttributes } from "@opentui/core"
 import { errorMessage } from "../util/error"
 export type ToastOptions = {
@@ -52,8 +52,7 @@ function ToastSurface(props: {
       justifyContent="center"
       alignItems="flex-start"
       borderColor={theme.text.feedback[props.toast.variant].base}
-      border={["left", "right"]}
-      customBorderChars={SplitBorder.customBorderChars}
+      {...RoundedBorder}
       renderAfter={function () {
         // The host terminal draws its cursor above TUI cells, regardless of paint order.
         const cursor = renderer.getCursorState()

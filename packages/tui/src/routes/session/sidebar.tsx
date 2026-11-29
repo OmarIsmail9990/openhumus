@@ -9,6 +9,7 @@ import "../../component/title-shimmer"
 
 import { getScrollAcceleration } from "../../util/scroll"
 import { SESSION_SIDEBAR_WIDTH } from "../../ui/layout"
+import { RoundedBorder } from "../../ui/border"
 
 export function Sidebar(props: { sessionID: string }) {
   const data = useData()
@@ -23,6 +24,8 @@ export function Sidebar(props: { sessionID: string }) {
         backgroundColor={theme.background.raised.base}
         width={SESSION_SIDEBAR_WIDTH}
         height="100%"
+        {...RoundedBorder}
+        borderColor={theme.border.base}
         paddingTop={1}
         paddingBottom={1}
         paddingLeft={2}

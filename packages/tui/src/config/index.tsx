@@ -251,6 +251,17 @@ export const Info = Schema.Struct({
     description: "Experimental features that may change or be removed at any time",
   }),
   animations: Schema.optional(Schema.Boolean).annotate({ description: "Enable interface animations" }),
+  matrix: Schema.optional(
+    Schema.Struct({
+      enabled: Schema.optional(Schema.Boolean).annotate({ description: "Show the matrix rain background effect" }),
+      intensity: Schema.optional(Schema.Literals(["subtle", "normal"])).annotate({
+        description: "Density and speed of the matrix rain",
+      }),
+      fps: Schema.optional(Schema.Finite.check(Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(60))).annotate({
+        description: "Matrix rain frames per second",
+      }),
+    }),
+  ).annotate({ description: "Matrix rain background effect" }),
   highlights: Schema.optional(Schema.Boolean).annotate({
     description: "Show the release highlights once after HUMUS updates",
   }),
@@ -286,6 +297,11 @@ export type Resolved = Omit<Info, "attention" | "cursor" | "keybinds" | "leader"
     layout: "horizontal" | "vertical"
     indicators: "status" | "numbers"
   }
+  matrix: {
+    enabled: boolean
+    intensity: "subtle" | "normal"
+    fps: number
+  }
 }
 
 export function resolve(
@@ -316,6 +332,11 @@ export function resolve(
     keybinds: createBindingLookup(TuiKeybind.toBindingConfig(TuiKeybind.parse(keybinds)), {
       bindingDefaults: TuiKeybind.bindingDefaults(),
     }),
+    matrix: {
+      enabled: input.matrix?.enabled ?? true,
+      intensity: input.matrix?.intensity ?? "subtle",
+      fps: input.matrix?.fps ?? 30,
+    },
     leader: { timeout: input.leader?.timeout ?? 2000 },
     mouse: input.mouse ?? true,
     cursor: {

@@ -114,6 +114,7 @@ import { SessionTerminalsProvider } from "./context/session-terminals"
 import { ClientMcp } from "./context/client-mcp"
 import { PanelProvider, usePanel } from "./context/panel"
 import { SessionFrame } from "./component/session-frame"
+import { MatrixRain } from "./component/matrix-rain"
 import { createTuiClipboard } from "./clipboard"
 
 const appGlobalBindingCommands = ["session.list", "session.new", "open.menu", "terminal.suspend"] as const
@@ -545,6 +546,33 @@ function App() {
     renderer.off(CliRenderEvents.FRAME, afterFrame)
     if (paletteTimer) clearTimeout(paletteTimer)
   })
+  // A background effect behind a modal is noise, so an open dialog pauses the rain. It cannot tell a
+  // full-screen dialog from a small one here, so it pauses for any of them.
+  const matrixActive = createMemo(
+    () =>
+      config.data.matrix.enabled &&
+      (config.data.animations ?? true) &&
+      dialog.stack.length === 0 &&
+      process.env.OPENCODE_STORY === undefined &&
+      process.env.OPENCODE_DRIVE === undefined &&
+      process.env.NO_COLOR === undefined &&
+      (renderer.capabilities?.rgb === true || renderer.capabilities?.ansi256 === true),
+  )
+  const matrixCommand = () => {
+    const current = config.data.matrix
+    const next = !current.enabled
+      ? { enabled: true, intensity: "subtle" as const }
+      : current.intensity === "subtle"
+        ? { enabled: true, intensity: "normal" as const }
+        : { enabled: false, intensity: current.intensity }
+    void config
+      .update((draft) => {
+        draft.matrix = { ...draft.matrix, enabled: next.enabled, intensity: next.intensity }
+      })
+      .catch(toast.error)
+    toast.show({ message: !next.enabled ? "Matrix rain off" : `Matrix rain: ${next.intensity}`, variant: "info" })
+    dialog.clear()
+  }
   createEffect(() => {
     if (client.connection.status() !== "connected") return
     if (route.data.type !== "session") return
@@ -1271,6 +1299,13 @@ function App() {
         },
       },
       {
+        name: "app.matrix",
+        title: "Matrix rain",
+        category: "System",
+        slash: { name: "matrix", aliases: ["rain"] },
+        run: matrixCommand,
+      },
+      {
         name: "app.toggle.animations",
         title: (config.data.animations ?? true) ? "Disable animations" : "Enable animations",
         category: "System",
@@ -1463,6 +1498,13 @@ function App() {
         if (copyOnSelectEnabled()) Selection.copyOnSelectRelease(event, renderer, toast, clipboard)
       }}
     >
+      <MatrixRain
+        active={matrixActive}
+        intensity={() => config.data.matrix.intensity}
+        fps={() => config.data.matrix.fps}
+        backgroundColor={() => theme.background.base}
+        headColor={() => theme.text.base}
+      />
       <box
         flexGrow={1}
         minHeight={0}

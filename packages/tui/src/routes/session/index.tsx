@@ -18,7 +18,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { useRoute, useRouteData } from "../../context/route"
 import { createStore } from "solid-js/store"
 import { useData } from "../../context/data"
-import { SplitBorder } from "../../ui/border"
+import { RoundedBorder, SplitBorder } from "../../ui/border"
 import { useSessionLinks } from "../../ui/session-link"
 import { useTuiPaths, useTuiTerminalEnvironment } from "../../context/runtime"
 import { Spinner, SPINNER_FRAMES } from "../../component/spinner"
@@ -2931,7 +2931,7 @@ function BlockTool(props: BlockToolProps) {
   const permission = useToolPermission(() => props.part)
   return (
     <box
-      border={["left"]}
+      {...RoundedBorder}
       flexShrink={0}
       paddingTop={1}
       paddingBottom={1}
@@ -2939,8 +2939,7 @@ function BlockTool(props: BlockToolProps) {
       paddingRight={2}
       gap={1}
       backgroundColor={hover() ? theme.decrease(background()) : background()}
-      customBorderChars={SplitBorder.customBorderChars}
-      borderColor={theme.background.base}
+      borderColor={theme.border.base}
       onMouseOver={() => props.onClick && setHover(true)}
       onMouseOut={() => setHover(false)}
       onMouseUp={() => {
