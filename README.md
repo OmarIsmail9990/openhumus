@@ -105,29 +105,23 @@ Hunt may freely edit files to build proof-of-concepts and reproduction tests. Wh
 
 ## Installation
 
-The installer downloads a prebuilt binary, so no source checkout or `bun install` is needed. It
+One command installs a prebuilt Humus binary — no source checkout and no `bun install`. It
 installs to `$HOME/.opencode/bin` (`%USERPROFILE%\.opencode\bin` on Windows) and adds that
-directory to your shell config. On Windows it also adds the directory to your user `PATH`.
+directory to your shell config (and your user `PATH` on Windows).
 
-### macOS and Linux
+**macOS and Linux**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/OmarIsmail9990/openhumus/dev/install | bash
 ```
 
-### Windows
-
-Run the PowerShell installer (no Git required):
+**Windows** (PowerShell, no Git required)
 
 ```powershell
 irm https://raw.githubusercontent.com/OmarIsmail9990/openhumus/dev/install.ps1 | iex
 ```
 
-Alternatively, from **Git Bash** the bash installer works as well:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/OmarIsmail9990/openhumus/dev/install | bash
-```
+From **Git Bash**, the bash installer above works as well.
 
 Open a new terminal (or reload your shell) so the `PATH` change takes effect, then verify:
 
@@ -138,8 +132,7 @@ humus
 
 ### Install a specific version
 
-Pass a release tag with `VERSION` (or `--version` when running the script from a checkout). Tags
-use the `humus-v` prefix, but a bare or `v`-prefixed version works too:
+Pass a `humus-v` tag with `VERSION`. A bare or `v`-prefixed version works too:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/OmarIsmail9990/openhumus/dev/install | VERSION=humus-v1.0.0 bash
@@ -153,55 +146,12 @@ $s = [scriptblock]::Create((irm https://raw.githubusercontent.com/OmarIsmail9990
 ```
 
 Each release publishes a `humus-<target>.tar.gz` (Linux) or `humus-<target>.zip` (macOS and
-Windows) asset together with `SHA256SUMS`, which the installer verifies when a checksum tool is
-available. See [Releases](https://github.com/OmarIsmail9990/openhumus/releases) for the available
-targets.
+Windows) asset plus `SHA256SUMS`, which the installer verifies when a checksum tool is available.
+See [Releases](https://github.com/OmarIsmail9990/openhumus/releases) for the available targets.
 
 > [!IMPORTANT]
 > The `@opencode/*` packages on npm, Homebrew, mise, and Nix, and the `opencode-desktop-*`
-> downloads, install upstream OpenCode — not Humus.
-
-### From a source checkout
-
-To run or build Humus from source, install [Git](https://git-scm.com) and
-[Bun](https://bun.sh) (the repository pins `bun@1.4.4`), then:
-
-```bash
-git clone https://github.com/OmarIsmail9990/openhumus
-cd openhumus
-bun install
-
-bun run dev            # Terminal UI (TUI)
-bun run dev:desktop    # Desktop app
-bun run dev:web        # Browser app
-```
-
-To install a locally built binary instead of a downloaded one, build for this platform and pass it
-with `--binary`:
-
-```bash
-cd packages/cli
-bun run script/build.ts --single --skip-install
-cd ../..
-
-./install --binary "$(ls packages/cli/dist/cli-*/bin/humus | head -1)"
-```
-
-On Windows the build produces `humus.exe`; run the same commands and use
-`$(ls packages/cli/dist/cli-*/bin/humus.exe | head -1)`. To run it without installing, execute it
-directly from `packages/cli/dist/cli-*/bin/humus.exe` or copy it into a directory already on your
-`PATH`.
-
-### Package managers (upstream OpenCode, not Humus)
-
-These channels publish upstream OpenCode and do **not** include Humus branding or Hunt mode:
-
-```bash
-npm i -g @opencode/cli@latest          # or bun/pnpm/yarn
-brew install anomalyco/tap/opencode-v2 # macOS and Linux
-mise use -g opencode                   # any OS
-nix run github:anomalyco/opencode      # Nix
-```
+> downloads, install upstream OpenCode — not Humus. Use the installers above for Humus.
 
 ### Desktop app
 
