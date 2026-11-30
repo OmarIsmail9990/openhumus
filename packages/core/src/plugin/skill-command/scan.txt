@@ -1,6 +1,0 @@
-Run a scan pass: hunt the target for defects. Load every scan skill listed below with the skill tool before you begin, then follow them.
-
-Available scan skills:
-${skills}
-
-$ARGUMENTS

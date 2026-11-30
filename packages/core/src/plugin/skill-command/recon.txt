@@ -1,6 +1,0 @@
-Run a reconnaissance pass: map the target before deeper work. Load every recon skill listed below with the skill tool before you begin, then follow them.
-
-Available recon skills:
-${skills}
-
-$ARGUMENTS

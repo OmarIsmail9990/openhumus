@@ -1,6 +1,0 @@
-Write up the work so far. Load every report skill listed below with the skill tool before you begin, then follow them.
-
-Available report skills:
-${skills}
-
-$ARGUMENTS
