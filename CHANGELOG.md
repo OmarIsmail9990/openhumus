@@ -2,6 +2,23 @@
 
 Release notes for OpenCode V2, newest first.
 
+## v2.4.2 — 2026-12-01
+
+### Highlights
+
+- **Hunt by Default**: New sessions open in the Hunt agent, and sending a prompt keeps that selection instead of switching back to Build.
+
+### Core
+
+#### Improvements
+
+- Hunt is the default primary agent. Build and Plan remain available and can still be selected with Tab.
+- Removed the built-in `/recon`, `/scan`, and `/report` skill commands.
+
+#### Bug fixes
+
+- Fixed the selected primary agent reverting to Build when a prompt was sent.
+
 ## v2.4.1 — 2026-11-23
 
 ### Highlights
