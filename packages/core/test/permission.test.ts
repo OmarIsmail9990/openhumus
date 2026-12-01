@@ -503,7 +503,7 @@ describe("Permission", () => {
     }),
   )
 
-  it.effect("uses build permissions when the Session agent is omitted", () =>
+  it.effect("uses the default agent's permissions when the Session agent is omitted", () =>
     Effect.gen(function* () {
       yield* setup()
       const { db } = yield* Database.Service
@@ -515,7 +515,7 @@ describe("Permission", () => {
         .pipe(Effect.orDie)
       const agents = yield* Agent.Service
       yield* agents.transform((editor) =>
-        editor.update(Agent.ID.make("build"), (agent) => {
+        editor.update(Agent.defaultID, (agent) => {
           agent.permissions = [{ action: "custom", resource: "*", effect: "allow" }]
         }),
       )

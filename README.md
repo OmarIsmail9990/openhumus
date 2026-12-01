@@ -195,10 +195,10 @@ agents, and context.
 
 Humus includes three built-in primary agents you can switch between with `Tab`, plus subagents.
 
-- **build** — the default, full-access agent for development work.
+- **hunt** — the default agent. It investigates for defects, proves them, and records findings, as described above.
+- **build** — a full-access agent for development work.
 - **plan** — a read-only agent for analysis and code exploration. It denies file edits by default, asks before running
   shell commands, and is ideal for exploring unfamiliar code or planning changes.
-- **hunt** — the bug-hunting agent described above. It investigates for defects, proves them, and records findings.
 
 Subagents run in separate sessions and report back to the agent that spawned them:
 

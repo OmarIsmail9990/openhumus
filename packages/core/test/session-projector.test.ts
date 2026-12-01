@@ -86,7 +86,7 @@ const attachment = (name: string, bytes = png, mime = "image/png") => ({
   source: { type: "inline" as const },
   name,
 })
-const build = Agent.defaultID
+const build = Agent.ID.make("build")
 
 const assistantRow = (
   id: SessionMessage.ID,

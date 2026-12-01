@@ -1022,7 +1022,7 @@ describe("Session.create", () => {
         .run()
         .pipe(Effect.orDie)
 
-      expect(yield* session.create(input)).toMatchObject({ id: created.id, agent: "build" })
+      expect(yield* session.create(input)).toMatchObject({ id: created.id, agent: Agent.defaultID })
     }),
   )
 
@@ -1204,7 +1204,7 @@ describe("Session.create", () => {
 
   for (const input of [
     { name: "its stored agent", agent: Agent.ID.make("plan"), ran: Agent.ID.make("plan") },
-    { name: "the default agent it ran as without a stored one", agent: undefined, ran: Agent.ID.make("build") },
+    { name: "the default agent it ran as without a stored one", agent: undefined, ran: Agent.defaultID },
   ])
     it.effect(`does not record re-selecting ${input.name}`, () =>
       Effect.gen(function* () {

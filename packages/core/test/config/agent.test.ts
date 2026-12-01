@@ -243,7 +243,7 @@ permissions: [{ action: edit, resource: "*", effect: deny }]`,
         Effect.provide(Config.testLayer(entries)),
       )
 
-      const build = yield* agents.get(Agent.defaultID)
+      const build = yield* agents.get(Agent.ID.make("build"))
       if (!build) throw new Error("expected configured build agent")
       const opencodeData = path.join(global.home, ".local", "share", "opencode", "*")
       const mcpAuth = path.join(global.home, ".local", "share", "opencode", "mcp-auth.json")

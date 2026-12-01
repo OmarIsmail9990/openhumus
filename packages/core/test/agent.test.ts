@@ -87,6 +87,20 @@ describe("Agent", () => {
     }),
   )
 
+  it.effect("selects Hunt when no default is configured", () =>
+    Effect.gen(function* () {
+      const agent = yield* Agent.Service
+      yield* agent.transform((editor) => {
+        editor.update(Agent.ID.make("build"), () => {})
+        editor.update(Agent.ID.make("hunt"), () => {})
+      })
+
+      expect(String(Agent.defaultID)).toBe("hunt")
+      expect(String((yield* agent.select()).id)).toBe("hunt")
+      expect((yield* agent.list()).map((info) => String(info.id))).toEqual(["hunt", "build"])
+    }),
+  )
+
   it.effect("rebuilds state when a transform is replaced", () =>
     Effect.gen(function* () {
       const agent = yield* Agent.Service
@@ -166,11 +180,12 @@ describe("Agent", () => {
         "compaction",
         "explore",
         "general",
+        "hunt-verifier",
         "summary",
         "title",
       ])
-      expect((yield* agent.get(Agent.defaultID))?.system).toBeUndefined()
-      const permissions = (yield* agent.get(Agent.defaultID))?.permissions ?? []
+      expect((yield* agent.get(Agent.ID.make("build")))?.system).toBeUndefined()
+      const permissions = (yield* agent.get(Agent.ID.make("build")))?.permissions ?? []
       const compaction = yield* agent.get(Agent.ID.make("compaction"))
       expect(compaction?.mode).toBe("primary")
       expect(compaction?.hidden).toBe(true)

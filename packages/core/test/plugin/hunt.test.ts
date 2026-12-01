@@ -9,7 +9,7 @@ import path from "path"
 import { it } from "../lib/effect"
 import { host } from "./host"
 
-const build = Agent.defaultID
+const build = Agent.ID.make("build")
 const plan = Agent.ID.make("plan")
 const home = "/home/hunt-test"
 const huntDirectory = path.join(home, ".opencode", "hunt")

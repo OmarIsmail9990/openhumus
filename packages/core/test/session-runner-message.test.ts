@@ -17,7 +17,7 @@ import { pathToFileURL } from "url"
 const created = DateTime.makeUnsafe(0)
 const id = (value: string) => SessionMessage.ID.make(`msg_${value}`)
 const model = Model.Ref.make({ id: Model.ID.make("model"), providerID: Provider.ID.make("provider") })
-const build = Agent.defaultID
+const build = Agent.ID.make("build")
 
 describe("toLLMMessages", () => {
   test("background user shells enter model context only through their completion notification", () => {

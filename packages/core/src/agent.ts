@@ -10,7 +10,7 @@ export const ID = Agent.ID
 export type ID = typeof ID.Type
 export const Name = Agent.Name
 export type Name = Agent.Name
-export const defaultID = ID.make("build")
+export const defaultID = ID.make("hunt")
 
 export const Color = Agent.Color
 
@@ -55,8 +55,8 @@ const layer = Layer.effect(
     const selectedDefault = (data: Data) => {
       const configured = data.default ? selectable(data.agents.get(data.default)) : undefined
       if (configured) return configured
-      const build = selectable(data.agents.get(defaultID))
-      if (build) return build
+      const preferred = selectable(data.agents.get(defaultID))
+      if (preferred) return preferred
       for (const agent of data.agents.values()) {
         const fallback = selectable(agent)
         if (fallback) return fallback

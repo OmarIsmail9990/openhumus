@@ -62,9 +62,9 @@ export const Plugin = define({
   id: "opencode.agent",
   effect: Effect.fn(function* (ctx) {
     yield* ctx.agent.transform((editor) => {
-      editor.update(Agent.defaultID, (item) => {
+      editor.update(Agent.ID.make("build"), (item) => {
         item.name = Agent.Name.make("Build")
-        item.description = "The default agent. Executes tools based on configured permissions."
+        item.description = "Full-access agent for development work. Executes tools based on configured permissions."
         item.mode = "primary"
         item.permissions.push({ action: "question", resource: "*", effect: "allow" })
       })
