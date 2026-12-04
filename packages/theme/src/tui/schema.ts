@@ -106,6 +106,11 @@ export type TextDefinition = Schema.Schema.Type<typeof TextDefinition>
 
 const BackgroundDefinition = Schema.Struct({
   base: Schema.optional(ColorValue),
+  /**
+   * A contrasting band drawn across decorative app backgrounds such as the home
+   * screen. Falls back to `$background.base` when a theme does not set it.
+   */
+  stripe: Schema.optional(ColorValue),
   selection: Schema.optional(ColorValue),
   raised: Schema.optional(
     Schema.Struct({
@@ -244,6 +249,7 @@ const CompleteThemeTokensDefinition = Schema.Struct({
   }),
   background: Schema.Struct({
     base: ColorValue,
+    stripe: Schema.optional(ColorValue),
     selection: Schema.optional(ColorValue),
     raised: Schema.Struct({ base: ColorValue, high: ColorValue, max: ColorValue }),
     action: CompleteActionColorDefinition,

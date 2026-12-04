@@ -1,5 +1,5 @@
 import { Prompt, type PromptRef } from "../component/prompt"
-import { createEffect, createMemo, createSignal, onMount, Show, untrack } from "solid-js"
+import { createEffect, createMemo, createSignal, For, onMount, Show, untrack } from "solid-js"
 import { Logo } from "../component/logo"
 import { useArgs } from "../context/args"
 import { useRouteData } from "../context/route"
@@ -79,15 +79,17 @@ export function Home() {
   })
 
   return (
-    <>
+    <box flexGrow={1} minHeight={0} flexDirection="column" position="relative">
+      <StripedBackground />
       <box
         flexGrow={1}
+        minHeight={0}
+        zIndex={1}
         alignItems="center"
         paddingLeft={dimensions().width < 44 ? 1 : 2}
         paddingRight={dimensions().width < 44 ? 1 : 2}
       >
-        <box flexGrow={1} minHeight={0} />
-        <box height={3} minHeight={0} flexShrink={1} />
+        <box height={dimensions().height < 16 ? 1 : 7} flexShrink={0} />
         <box
           flexShrink={0}
           onSizeChange={function () {
@@ -98,12 +100,13 @@ export function Home() {
         </box>
         <box height={1} flexShrink={0} />
         <UpdateNotification width={logoWidth()} />
-        <box width="100%" maxWidth={75} zIndex={1000} paddingTop={1} flexShrink={0} position="relative">
+        <box flexGrow={1} minHeight={0} />
+        <box width="100%" maxWidth={104} zIndex={1000} flexShrink={0} position="relative">
           <Prompt ref={bind} placeholders={placeholder} disabled={forms().length > 0} />
         </box>
-        <box flexGrow={1} minHeight={0} />
+        <box height={1} flexShrink={0} />
       </box>
-      <box width="100%" flexShrink={0}>
+      <box width="100%" flexShrink={0} zIndex={1}>
         <Slot path="home.footer" />
       </box>
       <Show when={forms()[0]?.id} keyed>
@@ -118,7 +121,30 @@ export function Home() {
           ) : null
         }}
       </Show>
-    </>
+    </box>
+  )
+}
+
+// Full-bleed decorative bands behind the home content. Rows alternate between the
+// theme stripe and base background so the app reads as striped rather than flat.
+function StripedBackground() {
+  const theme = useTheme()
+  const dimensions = useTerminalDimensions()
+  const rows = createMemo(() => Array.from({ length: dimensions().height }, (_, index) => index))
+
+  return (
+    <box position="absolute" top={0} left={0} right={0} bottom={0} flexDirection="column">
+      <For each={rows()}>
+        {(row) => (
+          <box
+            width="100%"
+            height={1}
+            flexShrink={0}
+            backgroundColor={row % 2 === 0 ? theme.background.stripe : theme.background.base}
+          />
+        )}
+      </For>
+    </box>
   )
 }
 

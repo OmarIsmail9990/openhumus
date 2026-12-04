@@ -74,6 +74,8 @@ function expandBackground(definition: BackgroundDefinition | undefined): Backgro
   if (!definition) return
   return {
     ...definition,
+    // Themes that do not define a decorative stripe fall back to the base background, so the band is invisible.
+    stripe: definition.stripe ?? (definition.base ? "$background.base" : undefined),
     selection: definition.selection ?? (definition.base ? "$background.action.primary.$focused" : undefined),
     action: expandActions(definition.action, "background.action"),
     formfield: expandFormfield(definition.formfield, "background.formfield"),

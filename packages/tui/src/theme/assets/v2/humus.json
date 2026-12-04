@@ -47,6 +47,7 @@
     },
     "background": {
       "base": "$hue.neutral.900",
+      "stripe": "#020617",
       "raised": {
         "base": "$hue.neutral.700",
         "high": "$hue.neutral.600",
@@ -323,6 +324,9 @@
       "accent": "$hue.blue",
       "interactive": "$hue.blue",
       "neutral": "$hue.gray"
+    },
+    "background": {
+      "stripe": "#dfe8f5"
     },
     "border": {
       "base": "#c3cedd"

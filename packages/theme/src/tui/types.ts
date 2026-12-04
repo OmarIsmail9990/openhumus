@@ -40,6 +40,8 @@ export type ResolvedThemeTokens = {
   }
   readonly background: {
     readonly base: RGBA
+    /** A contrasting band across decorative app backgrounds. Defaults to `base`. */
+    readonly stripe: RGBA
     /** The highlight behind a mouse or keyboard text selection. */
     readonly selection: RGBA
     readonly raised: {

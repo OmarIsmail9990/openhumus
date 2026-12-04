@@ -6,6 +6,26 @@ export const logo = {
   right: ["         ", "█  █ █▀▀▀", "█__█ ▀▀▀█", "▀▀▀▀ ▀▀▀▀"],
 }
 
+// The enlarged two-tone wordmark shown on the home screen. Same render rules as
+// `logo`, produced by scaling the half-block cells 2x, with the reserved overhang
+// rows trimmed so the art can sit closer to the top of the view.
+export const wordmark = {
+  left: [
+    "██    ██  ██    ██  ██▀▀  ▀▀██",
+    "██    ██  ██    ██  ██  ▄▄  ██",
+    "██▀▀▀▀██  ██____██  ██  ^^  ██",
+    "██    ██  ██____██  ██  __  ██",
+    "▀▀    ▀▀  ▀▀▀▀▀▀▀▀  ▀▀      ▀▀",
+  ],
+  right: [
+    "██    ██  ██▀▀▀▀▀▀",
+    "██    ██  ██      ",
+    "██____██  ▀▀▀▀▀▀██",
+    "██____██        ██",
+    "▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀▀",
+  ],
+}
+
 // The small "H" used when the terminal is too narrow for the wordmark.
 export const mark: { readonly left: readonly string[]; readonly right: readonly string[] } = {
   left: ["   ", "█ █", "█▀█", "▀ ▀"],

@@ -1722,7 +1722,7 @@ export function Prompt(props: PromptProps) {
           {...RoundedPanel({
             title: agentLabel() ? ` ${agentLabel()} ` : undefined,
             titleColor: highlight(),
-            titleAlignment: "left",
+            titleAlignment: "center",
           })}
           borderColor={borderHighlight()}
         >
