@@ -139,7 +139,8 @@ test.each([0, 1, 3])(
       await setup.waitForVisualIdle({ quietFrames: 3 })
       const commands = [7, 6, 5, 4].find((count) => {
         const row = rowOf(setup.captureCharFrame(), `${count} commands`)
-        return row > 4 && row < 18
+        // Leave a few rows below the summary so its expanded details have room to show.
+        return row > 4 && row < 15
       })
       expect(commands).toBeDefined()
       const label = `${commands} commands`

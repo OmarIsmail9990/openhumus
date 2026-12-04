@@ -160,6 +160,9 @@ export function createFetch(override?: FetchHandler, events?: ReturnType<typeof 
       })
     if (url.pathname === "/api/reference")
       return json({ location: { directory, project: { id: "proj_test", directory, canonical: directory } }, data: [] })
+    // The Findings column reads the location's findings to decide whether to stay open.
+    if (url.pathname === "/api/finding")
+      return json({ location: { directory, project: { id: "proj_test", directory, canonical: directory } }, data: [] })
     if (url.pathname === "/api/experimental/usage/limits")
       return json({
         location: { directory, project: { id: "proj_test", directory, canonical: directory } },

@@ -57,6 +57,7 @@ export const Verification = Schema.Struct({
 export interface Info extends Schema.Schema.Type<typeof Info> {}
 export const Info = Schema.Struct({
   id: ID,
+  sessionID: Schema.String.annotate({ description: "Session that recorded the finding. Findings belong to it." }),
   title: Schema.String,
   severity: Severity,
   status: Status,

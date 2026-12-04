@@ -2,6 +2,9 @@ export const SESSION_SIDEBAR_WIDTH = 42
 export const SESSION_TABS_COMPACT_WIDTH = 5
 export const SESSION_TABS_COMPACT_BREAKPOINT = 12
 export const SESSION_SIDEBAR_MAX_WIDTH = 72
+// The full three-column session layout (tabs, chat, Findings) needs this much width.
+// Below it the Findings column folds into the drawer, keeping the count in the banner.
+export const SESSION_FINDINGS_MIN_WIDTH = 140
 const SESSION_CONTENT_MIN_WIDTH = 44
 const SESSION_CONTENT_PREFERRED_WIDTH = 64
 // Like vertical tabs, a docked panel fits when the session keeps its preferred width beside a minimum-width pane.
@@ -10,6 +13,15 @@ export const SESSION_PANEL_SPLIT_MIN_WIDTH = SESSION_CONTENT_PREFERRED_WIDTH + S
 
 export function sessionTabsFitVertically(total: number, width = SESSION_SIDEBAR_WIDTH) {
   return total >= width + SESSION_CONTENT_PREFERRED_WIDTH
+}
+
+// The rendered width of the vertical tabs rail: the preferred width when it fits beside a readable
+// transcript, a compact short-label strip at 80–99, or undefined when the rail folds into dialogs.
+export function sessionTabsRailWidth(total: number, preferred = SESSION_SIDEBAR_WIDTH) {
+  if (sessionTabsFitVertically(total, preferred)) return preferred
+  if (total >= 80 && total < 100 && sessionTabsFitVertically(total, SESSION_TABS_COMPACT_WIDTH))
+    return SESSION_TABS_COMPACT_WIDTH
+  return undefined
 }
 
 export function clampSessionTabsWidth(width: number, total: number) {

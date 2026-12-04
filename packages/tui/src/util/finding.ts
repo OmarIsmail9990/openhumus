@@ -23,6 +23,7 @@ export function isFindingInfo(value: unknown): value is FindingInfo {
   const finding = value as Partial<FindingInfo>
   return (
     typeof finding.id === "string" &&
+    typeof finding.sessionID === "string" &&
     typeof finding.title === "string" &&
     typeof finding.severity === "string" &&
     typeof finding.status === "string" &&

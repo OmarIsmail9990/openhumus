@@ -14,6 +14,7 @@ const at = (millis: number) => ({ created: millis, updated: millis })
 const initial: FindingInfo[] = [
   {
     id: "fnd_1",
+    sessionID: "fixture-session",
     title: "Off-by-one evicts the newest cache entry",
     severity: "high",
     status: "confirmed",
@@ -25,6 +26,7 @@ const initial: FindingInfo[] = [
   },
   {
     id: "fnd_2",
+    sessionID: "fixture-session",
     title: "Rejected promise from stream close is unhandled",
     severity: "critical",
     status: "confirmed",
@@ -36,6 +38,7 @@ const initial: FindingInfo[] = [
   },
   {
     id: "fnd_3",
+    sessionID: "fixture-session",
     title: "Worktree name allows path traversal",
     severity: "medium",
     status: "suspected",
@@ -46,6 +49,7 @@ const initial: FindingInfo[] = [
   },
   {
     id: "fnd_4",
+    sessionID: "fixture-session",
     title: "Documented retry count does not match behavior",
     severity: "low",
     status: "dismissed",
@@ -122,6 +126,7 @@ function FindingStory(props: { context: Plugin.Context }) {
             ...list,
             {
               id: `fnd_${list.length + 1}`,
+              sessionID: "fixture-session",
               title: `Follow-up finding ${list.length + 1} with a longer title that wraps`,
               severity: "medium" as FindingSeverity,
               status: "suspected" as FindingStatus,

@@ -16,7 +16,7 @@ import { SubagentJob } from "../../session/subagent-job.js"
 const VERIFIER = Agent.ID.make("hunt-verifier")
 
 const WRITE_DESCRIPTION = [
-  "Record a bug finding or update an existing one. Findings persist outside the conversation and the user sees them as a live list.",
+  "Record a bug finding or update an existing one. Findings belong to this session and the user sees them as a live list.",
   "Identify a finding by its location and title: calling again with the same file, line, and title updates that finding instead of creating a duplicate.",
   "Call it early and often as you investigate, not only once at the end.",
   "A new finding is always `suspected`. To confirm or dismiss it, call findingevidence with what you reproduced, then findingverify so an independent verifier can check it. Only the verifier can set confirmed or dismissed.",
@@ -24,7 +24,7 @@ const WRITE_DESCRIPTION = [
 ].join("\n")
 
 const READ_DESCRIPTION = [
-  "Read the findings recorded for this project. The user sees them as a live list.",
+  "Read the findings recorded in this session. The user sees them as a live list.",
   "Call it to recall the current list, or pass an id to read one finding with its evidence and verification.",
 ].join("\n")
 
@@ -141,7 +141,7 @@ export const Plugin = {
           execute: (input, context) =>
             assert("findingwrite", context).pipe(
               Effect.andThen(
-                findings.upsert(projectID, {
+                findings.upsert(projectID, context.sessionID, {
                   title: input.title,
                   severity: input.severity,
                   location: { file: input.file, ...(input.line === undefined ? {} : { line: input.line }) },
@@ -169,7 +169,7 @@ export const Plugin = {
             assert("findingread", context).pipe(
               Effect.andThen(
                 input.id === undefined
-                  ? findings.list(projectID)
+                  ? findings.list(projectID, context.sessionID)
                   : findings.get(projectID, input.id).pipe(Effect.map((finding) => (finding ? [finding] : []))),
               ),
               Effect.mapError((error) => new ToolFailure({ message: "Unable to read findings", error })),

@@ -2014,7 +2014,9 @@ const EndpointFindingList = (raw: RawClient["server.finding"]) => (input?: Findi
 
 const EndpointFindingClear = (raw: RawClient["server.finding"]) => (input?: FindingClearInput) =>
   preserveEffect<FindingClearOutput>()(
-    raw["finding.clear"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
+    raw["finding.clear"]({ query: { location: input?.["location"], sessionID: input?.["sessionID"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
   )
 
 const adaptGroupFinding = (raw: RawClient["server.finding"]) => ({

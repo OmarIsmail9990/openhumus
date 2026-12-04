@@ -2,6 +2,8 @@ import { expect, test } from "bun:test"
 import {
   clampSessionTabsWidth,
   sessionTabsFitVertically,
+  sessionTabsRailWidth,
+  SESSION_FINDINGS_MIN_WIDTH,
   SESSION_SIDEBAR_MAX_WIDTH,
   SESSION_SIDEBAR_WIDTH,
   SESSION_TABS_COMPACT_WIDTH,
@@ -28,4 +30,27 @@ test("vertical tab width preserves minimum rail and content widths", () => {
   expect(clampSessionTabsWidth(42, 54)).toBe(10)
   expect(sessionTabsFitVertically(69, SESSION_TABS_COMPACT_WIDTH)).toBe(true)
   expect(sessionTabsFitVertically(68, SESSION_TABS_COMPACT_WIDTH)).toBe(false)
+})
+
+test("the Findings column keeps its preferred width and folds below it", () => {
+  expect(SESSION_FINDINGS_MIN_WIDTH).toBe(140)
+})
+
+test("the tabs rail keeps the full width, then a compact strip, then folds into dialogs", () => {
+  expect(sessionTabsRailWidth(140)).toBe(SESSION_SIDEBAR_WIDTH)
+  expect(sessionTabsRailWidth(106)).toBe(SESSION_SIDEBAR_WIDTH)
+  // 100–105 cannot hold the full rail beside a readable transcript, so the strip folds.
+  expect(sessionTabsRailWidth(105)).toBeUndefined()
+  expect(sessionTabsRailWidth(100)).toBeUndefined()
+  // 80–99 drops to the short-label strip instead of diagramming a whole column.
+  expect(sessionTabsRailWidth(99)).toBe(SESSION_TABS_COMPACT_WIDTH)
+  expect(sessionTabsRailWidth(80)).toBe(SESSION_TABS_COMPACT_WIDTH)
+  expect(sessionTabsRailWidth(79)).toBeUndefined()
+  expect(sessionTabsRailWidth(68)).toBeUndefined()
+})
+
+test("the compact strip honours a resized rail before falling back to the compact width", () => {
+  expect(sessionTabsRailWidth(124, 60)).toBe(60)
+  expect(sessionTabsRailWidth(123, 60)).toBeUndefined()
+  expect(sessionTabsRailWidth(90, 60)).toBe(SESSION_TABS_COMPACT_WIDTH)
 })

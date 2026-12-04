@@ -23,13 +23,13 @@ it.live("lists and clears the findings recorded for a location's project", () =>
     const location = Context.get(context, Location.Service)
     const finding = Context.get(server.context, Finding.Service)
 
-    const recorded = yield* finding.upsert(location.project.id, {
+    const recorded = yield* finding.upsert(location.project.id, "ses_finding_endpoint", {
       title: "Off-by-one in eviction",
       severity: "high",
       location: { file: "packages/core/src/a.ts", line: 10 },
       detail: "The loop drops the last entry.",
     })
-    yield* finding.upsert(location.project.id, {
+    yield* finding.upsert(location.project.id, "ses_finding_endpoint", {
       title: "Second finding",
       severity: "low",
       location: { file: "packages/core/src/b.ts" },

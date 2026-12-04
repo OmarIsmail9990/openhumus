@@ -206,6 +206,7 @@ export interface SlotMap {
   readonly "session.panel": PanelInput
   readonly "sidebar.content": { readonly sessionID: string }
   readonly "sidebar.footer": { readonly sessionID: string }
+  readonly "sidebar.findings": { readonly sessionID: string }
 }
 export type SlotPath = keyof SlotMap
 

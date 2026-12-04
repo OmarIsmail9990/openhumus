@@ -1,8 +1,16 @@
 import { Finding } from "@opencode/schema/finding"
 import { Location } from "@opencode/schema/location"
+import { Session } from "@opencode/schema/session"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
 import { LocationQuery, locationQueryOpenApi } from "./location.js"
+
+const ClearQuery = Schema.Struct({
+  ...LocationQuery.fields,
+  sessionID: Schema.optional(Session.ID).annotateKey({
+    description: "Delete only this session's findings. Omit to delete every finding in the project.",
+  }),
+})
 
 export const FindingGroup = HttpApiGroup.make("server.finding")
   .add(
@@ -21,7 +29,7 @@ export const FindingGroup = HttpApiGroup.make("server.finding")
   )
   .add(
     HttpApiEndpoint.delete("finding.clear", "/api/finding", {
-      query: LocationQuery,
+      query: ClearQuery,
       success: HttpApiSchema.NoContent,
     })
       .annotateMerge(locationQueryOpenApi)
@@ -29,7 +37,7 @@ export const FindingGroup = HttpApiGroup.make("server.finding")
         OpenApi.annotations({
           identifier: "finding.clear",
           summary: "Clear findings",
-          description: "Remove every finding recorded for the location's project.",
+          description: "Remove the findings recorded for the location's project, or for one session.",
         }),
       ),
   )

@@ -2774,7 +2774,7 @@ export function make(options: ClientOptions) {
           {
             method: "DELETE",
             path: `/api/finding`,
-            query: { location: input?.["location"] },
+            query: { location: input?.["location"], sessionID: input?.["sessionID"] },
             successStatus: 204,
             declaredStatuses: [400, 401, 404],
             empty: true,

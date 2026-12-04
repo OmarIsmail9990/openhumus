@@ -11,6 +11,7 @@ import { waitUntil } from "./lib/eventually"
 const it = testEffect(LayerNode.compile(LayerNode.group([Finding.node, KV.node, Bus.node])))
 
 const projectID = "prj_finding_test"
+const sessionID = "ses_finding_test"
 const input = {
   title: "Off-by-one in eviction",
   severity: "high" as const,
@@ -22,7 +23,7 @@ describe("Finding", () => {
   it.effect("records a new finding as suspected and returns it by id", () =>
     Effect.gen(function* () {
       const finding = yield* Finding.Service
-      const recorded = yield* finding.upsert(projectID, input)
+      const recorded = yield* finding.upsert(projectID, sessionID, input)
       expect(recorded.id).toStartWith("fnd_")
       expect(recorded.status).toBe("suspected")
       expect(recorded.title).toBe(input.title)
@@ -38,9 +39,9 @@ describe("Finding", () => {
   it.effect("dedupes by normalized location and case-insensitive title", () =>
     Effect.gen(function* () {
       const finding = yield* Finding.Service
-      const first = yield* finding.upsert(projectID, input)
+      const first = yield* finding.upsert(projectID, sessionID, input)
       yield* TestClock.adjust(1_000)
-      const second = yield* finding.upsert(projectID, {
+      const second = yield* finding.upsert(projectID, sessionID, {
         ...input,
         title: "  OFF-BY-ONE IN EVICTION ",
         location: { file: "./packages/core/src/a.ts", line: 10 },
@@ -56,11 +57,11 @@ describe("Finding", () => {
   it.effect("never confirms or dismisses through upsert or evidence", () =>
     Effect.gen(function* () {
       const finding = yield* Finding.Service
-      const recorded = yield* finding.upsert(projectID, input)
+      const recorded = yield* finding.upsert(projectID, sessionID, input)
       const withEvidence = yield* finding.addEvidence(projectID, recorded.id, "Reproduced with `bun test`.")
       expect(withEvidence.status).toBe("suspected")
       expect(withEvidence.evidence).toHaveLength(1)
-      const edited = yield* finding.upsert(projectID, { ...input, detail: "Still failing." })
+      const edited = yield* finding.upsert(projectID, sessionID, { ...input, detail: "Still failing." })
       expect(edited.status).toBe("suspected")
       expect(edited.evidence).toHaveLength(1)
     }),
@@ -69,7 +70,7 @@ describe("Finding", () => {
   it.effect("confirms and dismisses only through verification, keeping history", () =>
     Effect.gen(function* () {
       const finding = yield* Finding.Service
-      const recorded = yield* finding.upsert(projectID, input)
+      const recorded = yield* finding.upsert(projectID, sessionID, input)
       const confirmed = yield* finding.setVerification(projectID, recorded.id, "confirmed", "Reproduced on main.")
       expect(confirmed.status).toBe("confirmed")
       expect(confirmed.verification).toHaveLength(1)
@@ -96,11 +97,36 @@ describe("Finding", () => {
   it.effect("clears every finding for the project only", () =>
     Effect.gen(function* () {
       const finding = yield* Finding.Service
-      yield* finding.upsert(projectID, input)
-      yield* finding.upsert("prj_other", input)
+      yield* finding.upsert(projectID, sessionID, input)
+      yield* finding.upsert("prj_other", sessionID, input)
       yield* finding.clear(projectID)
       expect(yield* finding.list(projectID)).toEqual([])
       expect(yield* finding.list("prj_other")).toHaveLength(1)
+    }),
+  )
+
+  it.effect("keeps findings within the session that recorded them", () =>
+    Effect.gen(function* () {
+      const finding = yield* Finding.Service
+      const recorded = yield* finding.upsert(projectID, sessionID, input)
+      const updated = yield* finding.upsert(projectID, sessionID, { ...input, severity: "critical" })
+      const other = yield* finding.upsert(projectID, "ses_other", input)
+      expect(updated.id).toBe(recorded.id)
+      expect(other.id).not.toBe(recorded.id)
+      expect(yield* finding.list(projectID, sessionID)).toEqual([updated])
+      expect(yield* finding.list(projectID, "ses_other")).toEqual([other])
+      expect(yield* finding.list(projectID)).toHaveLength(2)
+    }),
+  )
+
+  it.effect("clears one session's findings without touching another session", () =>
+    Effect.gen(function* () {
+      const finding = yield* Finding.Service
+      yield* finding.upsert(projectID, sessionID, input)
+      yield* finding.upsert(projectID, "ses_other", { ...input, title: "Other" })
+      yield* finding.clear(projectID, sessionID)
+      expect(yield* finding.list(projectID, sessionID)).toEqual([])
+      expect(yield* finding.list(projectID, "ses_other")).toHaveLength(1)
     }),
   )
 
@@ -113,7 +139,7 @@ describe("Finding", () => {
         Stream.runForEach((event) => Effect.sync(() => updates.push(event.data))),
         Effect.forkScoped({ startImmediately: true }),
       )
-      const recorded = yield* finding.upsert(projectID, input)
+      const recorded = yield* finding.upsert(projectID, sessionID, input)
       yield* finding.addEvidence(projectID, recorded.id, "note")
       yield* finding.setVerification(projectID, recorded.id, "confirmed")
       yield* finding.clear(projectID)

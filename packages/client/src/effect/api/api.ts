@@ -2803,7 +2803,10 @@ export type FindingListInput = { readonly location?: { readonly directory?: stri
 export type FindingListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Finding.Info> }
 export type FindingListOperation<E = never> = (input?: FindingListInput) => Effect.Effect<FindingListOutput, E>
 
-export type FindingClearInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type FindingClearInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly sessionID?: Session.ID | undefined
+}
 export type FindingClearOutput = void
 export type FindingClearOperation<E = never> = (input?: FindingClearInput) => Effect.Effect<FindingClearOutput, E>
 

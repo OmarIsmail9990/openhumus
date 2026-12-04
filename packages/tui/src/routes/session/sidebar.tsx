@@ -3,15 +3,18 @@ import { createMemo, Show } from "solid-js"
 import { useTheme } from "../../context/theme"
 import { useConfig } from "../../config"
 import { Slot } from "../../plugin/render"
-import { withTimestampedFallback } from "@opencode/util/session-title-fallback"
-import { TextAttributes } from "@opentui/core"
-import "../../component/title-shimmer"
-
 import { getScrollAcceleration } from "../../util/scroll"
 import { SESSION_SIDEBAR_WIDTH } from "../../ui/layout"
 import { RoundedBorder } from "../../ui/border"
 
-export function Sidebar(props: { sessionID: string }) {
+/**
+ * The drawer that slides over the right column. It collects everything the old
+ * sidebar showed that is not part of the Findings column: the sidebar.content
+ * plugin feed (todos, context, MCP/LSP, limits, third-party plugins) and the
+ * sidebar.footer onboarding. The session title and working directory moved to
+ * the banner, so neither is drawn here.
+ */
+export function Sidebar(props: { sessionID: string; includeFindings?: boolean }) {
   const data = useData()
   const theme = useTheme()
   const config = useConfig().data
@@ -31,25 +34,8 @@ export function Sidebar(props: { sessionID: string }) {
         paddingLeft={2}
         paddingRight={2}
         position="relative"
+        onMouseDown={(event) => event.stopPropagation()}
       >
-        <box flexShrink={0} paddingRight={2} paddingBottom={1}>
-          <title_shimmer
-            fg={theme.text.base}
-            rename={{
-              pending: data.session.title.pending(props.sessionID),
-              title: withTimestampedFallback(session()),
-            }}
-            enabled={config.animations ?? true}
-            backdrop={theme.background.raised.base}
-            attributes={
-              data.session.title.pending(props.sessionID) && config.animations === false
-                ? TextAttributes.DIM
-                : TextAttributes.BOLD
-            }
-          >
-            {withTimestampedFallback(session())}
-          </title_shimmer>
-        </box>
         <scrollbox
           flexGrow={1}
           minHeight={0}
@@ -71,6 +57,14 @@ export function Sidebar(props: { sessionID: string }) {
         >
           <box flexShrink={0} gap={1} paddingRight={1}>
             <Slot path="sidebar.content" input={{ sessionID: props.sessionID }} />
+            <Show when={props.includeFindings}>
+              <box flexDirection="column" gap={1}>
+                <text fg={theme.text.muted}>
+                  <b>Findings</b>
+                </text>
+                <Slot path="sidebar.findings" input={{ sessionID: props.sessionID }} />
+              </box>
+            </Show>
           </box>
         </scrollbox>
 
@@ -79,5 +73,58 @@ export function Sidebar(props: { sessionID: string }) {
         </box>
       </box>
     </Show>
+  )
+}
+
+/**
+ * The right column at the full three-column layout: Findings only, from under
+ * the banner down. The host collapses this column when there is nothing to show
+ * (no findings) so the chat keeps the width.
+ */
+export function FindingsColumn(props: { sessionID: string; focused?: boolean }) {
+  const theme = useTheme()
+  const config = useConfig().data
+  const scrollAcceleration = createMemo(() => getScrollAcceleration(config))
+  return (
+    <box
+      width={SESSION_SIDEBAR_WIDTH}
+      height="100%"
+      flexShrink={0}
+      {...RoundedBorder}
+      borderColor={props.focused ? theme.hue.accent[400] : theme.border.base}
+      backgroundColor={theme.background.raised.base}
+      paddingTop={1}
+      paddingBottom={1}
+      paddingLeft={2}
+      paddingRight={2}
+      position="relative"
+    >
+      <box flexShrink={0} paddingBottom={1}>
+        <text fg={theme.text.muted}>
+          <b>Findings</b>
+        </text>
+      </box>
+      <scrollbox
+        flexGrow={1}
+        minHeight={0}
+        scrollAcceleration={scrollAcceleration()}
+        horizontalScrollbarOptions={{ visible: false }}
+        verticalScrollbarOptions={{
+          position: "absolute",
+          right: 0,
+          top: 0,
+          width: 1,
+          height: "100%",
+          trackOptions: {
+            backgroundColor: theme.background.raised.base,
+            foregroundColor: theme.scrollbar.base,
+          },
+        }}
+      >
+        <box flexGrow={1} flexDirection="column" gap={1} paddingRight={1}>
+          <Slot path="sidebar.findings" input={{ sessionID: props.sessionID }} />
+        </box>
+      </scrollbox>
+    </box>
   )
 }

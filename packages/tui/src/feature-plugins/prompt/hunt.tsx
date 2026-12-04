@@ -118,7 +118,7 @@ export default Plugin.define({
             {
               id: "hunt.report",
               title: "Hunt findings report",
-              description: "Show every finding recorded for this project with its evidence and verification",
+              description: "Show every finding recorded in this session with its evidence and verification",
               group: "Session",
               palette: true,
               slash: { name: "hunt-report" },
@@ -133,9 +133,11 @@ export default Plugin.define({
                   context.ui.toast.show({ message: "Session location is unavailable", variant: "warning" })
                   return
                 }
-                const findings = context.data.location.finding.list(location) ?? []
+                const findings = (context.data.location.finding.list(location) ?? []).filter(
+                  (finding) => finding.sessionID === route.sessionID,
+                )
                 if (findings.length === 0) {
-                  context.ui.toast.show({ message: "No findings recorded for this project", variant: "info" })
+                  context.ui.toast.show({ message: "No findings recorded in this session", variant: "info" })
                   return
                 }
                 context.ui.dialog.show(() => <ReportDialog findings={findings} onClose={() => context.ui.dialog.clear()} />)
@@ -145,7 +147,7 @@ export default Plugin.define({
             {
               id: "hunt.clear",
               title: "Clear Hunt findings",
-              description: "Delete every finding recorded for this project",
+              description: "Delete every finding recorded in this session",
               group: "Session",
               palette: true,
               slash: { name: "hunt-clear" },
@@ -162,12 +164,12 @@ export default Plugin.define({
                 }
                 const confirmed = await context.ui.dialog.confirm({
                   title: "/hunt-clear",
-                  message: "Delete every finding recorded for this project?",
+                  message: "Delete every finding recorded in this session?",
                   label: { confirm: "clear" },
                 })
                 if (!confirmed) return
                 await context.client.finding
-                  .clear({ location: { directory: location.directory } })
+                  .clear({ location: { directory: location.directory }, sessionID: route.sessionID })
                   .then(() => {
                     context.data.location.finding.invalidate(location)
                     return context.data.location.finding.sync(location)

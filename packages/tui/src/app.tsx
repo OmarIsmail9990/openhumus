@@ -79,7 +79,14 @@ import { DialogAgent } from "./component/dialog-agent"
 import { DialogSessionList } from "./component/dialog-session-list"
 import { DialogOpen, DialogOpenKey, moveOpenSession } from "./component/dialog-open"
 import { SessionTabs } from "./component/session-tabs"
-import { clampSessionTabsWidth, sessionTabsFitVertically, SESSION_SIDEBAR_WIDTH } from "./ui/layout"
+import { SessionBanner } from "./component/session-banner"
+import { ModelPanel } from "./component/model-panel"
+import {
+  clampSessionTabsWidth,
+  sessionTabsRailWidth,
+  SESSION_SIDEBAR_WIDTH,
+  SESSION_TABS_COMPACT_BREAKPOINT,
+} from "./ui/layout"
 import { createPaneResize } from "./ui/pane-resize"
 import { PaneResizeHandle } from "./ui/pane-resize-handle"
 import { clickedLink } from "./ui/link"
@@ -658,8 +665,10 @@ function App() {
   }
   const terminalTitleEnabled = () => config.data.terminal?.title ?? true
   const pasteSummaryEnabled = () => config.data.prompt?.paste !== "full"
-  const tabsVertical = () =>
-    config.data.tabs.layout === "vertical" && sessionTabsFitVertically(dimensions().width, tabsResize.size())
+  const tabsVertical = () => config.data.tabs.layout === "vertical" && verticalTabsWidth() !== undefined
+  // At 80–99 the full rail no longer fits beside a readable transcript, so it folds to a narrow
+  // short-label strip instead of dropping the tabs column entirely.
+  const verticalTabsWidth = () => sessionTabsRailWidth(dimensions().width, tabsResize.size())
   const tabsAvailable = () => sessionTabs.enabled() && sessionTabs.tabs().length > 0 && route.data.type !== "plugin"
   const fullscreenPanel = () =>
     route.data.type === "session" &&
@@ -667,9 +676,26 @@ function App() {
     panels.presentation() === "fullscreen"
   const tabsVisible = () => tabsAvailable() && !fullscreenPanel()
   const verticalTabsVisible = () => tabsVisible() && tabsVertical()
+  // Home uses the same rail even with no tabs open, so the model readout and the "+ new session"
+  // affordance stay reachable before anything has been opened.
+  const homeRailVisible = () =>
+    route.data.type === "home" &&
+    config.data.tabs.layout === "vertical" &&
+    sessionTabs.enabled() &&
+    verticalTabsWidth() !== undefined
+  const verticalRailVisible = () => verticalTabsVisible() || homeRailVisible()
+  const activeSessionID = () => (route.data.type === "session" ? route.data.sessionID : undefined)
+  // The session host and the banner share one findings list: the host collapses the column when it
+  // is empty, the banner keeps the count while the column is folded into the drawer.
+  const sessionFindings = createMemo(() => {
+    const sessionID = activeSessionID()
+    if (!sessionID) return []
+    const location = data.session.get(sessionID)?.location
+    return (data.location.finding.list(location) ?? []).filter((finding) => finding.sessionID === sessionID)
+  })
 
   // Measure the prospective split layout, even while full-screen hides the tabs.
-  createEffect(() => panels.setWidth(dimensions().width - (tabsAvailable() && tabsVertical() ? tabsResize.size() : 0)))
+  createEffect(() => panels.setWidth(dimensions().width - (tabsAvailable() && tabsVertical() ? verticalTabsWidth()! : 0)))
   createEffect(() => {
     const current = panels.current()
     if (!current || (route.data.type === "session" && route.data.sessionID === current.sessionID)) return
@@ -897,7 +923,7 @@ function App() {
         name: "session.tab.next",
         title: "Next tab",
         category: "Session",
-        palette: undefined,
+        palette: true as const,
         enabled: sessionTabs.enabled,
         run: () => sessionTabs.cycle(1),
       },
@@ -905,7 +931,7 @@ function App() {
         name: "session.tab.previous",
         title: "Previous tab",
         category: "Session",
-        palette: undefined,
+        palette: true as const,
         enabled: sessionTabs.enabled,
         run: () => sessionTabs.cycle(-1),
       },
@@ -1505,6 +1531,9 @@ function App() {
         backgroundColor={() => theme.background.base}
         headColor={() => theme.text.base}
       />
+      <Show when={activeSessionID()} keyed>
+        {(sessionID) => <SessionBanner sessionID={sessionID} findingsCount={sessionFindings().length} />}
+      </Show>
       <box
         flexGrow={1}
         minHeight={0}
@@ -1514,8 +1543,18 @@ function App() {
         onMouseDragEnd={tabsResize.onMouseDragEnd}
         onMouseUp={tabsResize.onMouseUp}
       >
-        <Show when={verticalTabsVisible()}>
-          <SessionTabs orientation="vertical" width={tabsResize.size()} />
+        <Show when={verticalRailVisible()}>
+          <box flexDirection="column" width={verticalTabsWidth() ?? tabsResize.size()} flexShrink={0} minHeight={0}>
+            <box flexGrow={1} minHeight={0}>
+              <SessionTabs orientation="vertical" width={verticalTabsWidth() ?? tabsResize.size()} />
+            </box>
+            <Show when={(verticalTabsWidth() ?? 0) >= SESSION_TABS_COMPACT_BREAKPOINT}>
+              <ModelPanel
+                sessionID={route.data.type === "session" ? route.data.sessionID : undefined}
+                width={verticalTabsWidth() ?? tabsResize.size()}
+              />
+            </Show>
+          </box>
         </Show>
         <box flexGrow={1} minWidth={0} flexDirection="column">
           <Show when={plugins.ready()}>
@@ -1532,7 +1571,8 @@ function App() {
                     {(sessionID) => (
                       <SessionFrame
                         sessionID={sessionID}
-                        verticalTabsWidth={verticalTabsVisible() ? tabsResize.size() : 0}
+                        findingsCount={sessionFindings().length}
+                        verticalTabsWidth={verticalTabsVisible() ? (verticalTabsWidth() ?? tabsResize.size()) : 0}
                       />
                     )}
                   </Show>
@@ -1549,8 +1589,8 @@ function App() {
             <Slot path="app" />
           </Show>
         </box>
-        <Show when={verticalTabsVisible()}>
-          <PaneResizeHandle resize={tabsResize} left={tabsResize.size() - 1} />
+        <Show when={verticalRailVisible()}>
+          <PaneResizeHandle resize={tabsResize} left={(verticalTabsWidth() ?? tabsResize.size()) - 1} />
         </Show>
       </box>
       <Show when={devtools() && !(route.data.type === "plugin" && route.data.id === "opencode.stats")}>

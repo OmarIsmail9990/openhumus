@@ -2403,6 +2403,7 @@ export type PushDevice = {
 
 export type FindingInfo = {
   id: FindingID
+  sessionID: string
   title: string
   severity: FindingSeverity
   status: FindingStatus
@@ -5081,7 +5082,10 @@ export type FindingListInput = { readonly location?: { readonly directory?: stri
 
 export type FindingListOutput = { location: LocationPublicRef; data: Array<FindingInfo> }
 
-export type FindingClearInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type FindingClearInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly sessionID?: string | undefined
+}
 
 export type FindingClearOutput = void
 

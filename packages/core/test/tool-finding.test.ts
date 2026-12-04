@@ -53,6 +53,7 @@ describe("FindingTool input schemas", () => {
 describe("FindingTool.summarize", () => {
   const finding = (status: "confirmed" | "suspected" | "dismissed", severity: "critical" | "low" | "info") => ({
     id: Finding.ID.make("fnd_" + status + severity),
+    sessionID: "ses_tool_finding",
     title: "x",
     severity,
     status,

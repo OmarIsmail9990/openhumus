@@ -53,10 +53,11 @@ export interface UpsertInput {
 }
 
 export interface Interface {
-  readonly list: (projectID: string) => Effect.Effect<readonly Info[]>
+  /** Lists the project's findings, or only one session's findings when `sessionID` is given. */
+  readonly list: (projectID: string, sessionID?: string) => Effect.Effect<readonly Info[]>
   readonly get: (projectID: string, id: string) => Effect.Effect<Info | undefined>
-  /** Creates a finding or updates the one with the same normalized location and title. Never confirms or dismisses. */
-  readonly upsert: (projectID: string, input: UpsertInput) => Effect.Effect<Info>
+  /** Creates a finding in the session or updates the one with the same normalized location and title. Never confirms or dismisses. */
+  readonly upsert: (projectID: string, sessionID: string, input: UpsertInput) => Effect.Effect<Info>
   readonly addEvidence: (projectID: string, id: string, note: string) => Effect.Effect<Info, NotFoundError>
   /** Records an independent verdict and moves the finding to confirmed or dismissed. */
   readonly setVerification: (
@@ -65,7 +66,8 @@ export interface Interface {
     verdict: Verdict,
     note?: string,
   ) => Effect.Effect<Info, NotFoundError>
-  readonly clear: (projectID: string) => Effect.Effect<void>
+  /** Removes every finding for the project, or only one session's findings when `sessionID` is given. */
+  readonly clear: (projectID: string, sessionID?: string) => Effect.Effect<void>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@opencode/Finding") {}
@@ -97,19 +99,24 @@ const layer = Layer.effect(
       bus.publish(FindingSchema.Event.Updated, { projectID, ...(id === undefined ? {} : { id }) })
 
     return Service.of({
-      list: Effect.fn("Finding.list")(function* (projectID) {
-        return yield* load(projectID)
+      list: Effect.fn("Finding.list")(function* (projectID, sessionID) {
+        const findings = yield* load(projectID)
+        if (sessionID === undefined) return findings
+        return findings.filter((finding) => finding.sessionID === sessionID)
       }),
       get: Effect.fn("Finding.get")(function* (projectID, id) {
         return (yield* load(projectID)).find((finding) => finding.id === id)
       }),
-      upsert: Effect.fn("Finding.upsert")(function* (projectID, input) {
+      upsert: Effect.fn("Finding.upsert")(function* (projectID, sessionID, input) {
         const findings = yield* load(projectID)
         const now = yield* Clock.currentTimeMillis
-        const index = findings.findIndex((finding) => dedupeKey(finding) === dedupeKey(input))
+        const index = findings.findIndex(
+          (finding) => finding.sessionID === sessionID && dedupeKey(finding) === dedupeKey(input),
+        )
         const existing = index === -1 ? undefined : findings[index]
         const info = Info.make({
           id: existing?.id ?? ID.create(),
+          sessionID,
           title: input.title,
           severity: input.severity,
           location: input.location,
@@ -165,8 +172,14 @@ const layer = Layer.effect(
         yield* publish(projectID, info.id)
         return info
       }),
-      clear: Effect.fn("Finding.clear")(function* (projectID) {
-        yield* kv.remove(key(projectID))
+      clear: Effect.fn("Finding.clear")(function* (projectID, sessionID) {
+        if (sessionID === undefined) {
+          yield* kv.remove(key(projectID))
+        } else {
+          const remaining = (yield* load(projectID)).filter((finding) => finding.sessionID !== sessionID)
+          if (remaining.length === 0) yield* kv.remove(key(projectID))
+          else yield* save(projectID, remaining)
+        }
         yield* publish(projectID)
       }),
     })

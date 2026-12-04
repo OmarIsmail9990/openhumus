@@ -16,11 +16,11 @@ export const FindingHandler = HttpApiBuilder.group(Api, "server.finding", (handl
         }),
       ),
     )
-    .handle("finding.clear", () =>
+    .handle("finding.clear", (ctx) =>
       Effect.gen(function* () {
         const location = yield* Location.Service
         const finding = yield* Finding.Service
-        yield* finding.clear(location.project.id)
+        yield* finding.clear(location.project.id, ctx.query.sessionID)
         return HttpApiSchema.NoContent.make()
       }),
     ),

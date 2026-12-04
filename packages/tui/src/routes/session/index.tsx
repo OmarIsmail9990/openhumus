@@ -18,7 +18,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { useRoute, useRouteData } from "../../context/route"
 import { createStore } from "solid-js/store"
 import { useData } from "../../context/data"
-import { RoundedBorder, SplitBorder } from "../../ui/border"
+import { RoundedBorder, RoundedPanel, SplitBorder } from "../../ui/border"
 import { useSessionLinks } from "../../ui/session-link"
 import { useTuiPaths, useTuiTerminalEnvironment } from "../../context/runtime"
 import { Spinner, SPINNER_FRAMES } from "../../component/spinner"
@@ -264,8 +264,8 @@ export function Session(props: {
 
   Keymap.createLayer(() => ({
     priority: 10,
-    enabled: () => props.sidebarVisible && dimensions().width - props.verticalTabsWidth <= 120 && !disabled(),
-    commands: [{ bind: "escape,ctrl+c", title: "Close sidebar", group: "Session", run: props.onToggleSidebar }],
+    enabled: () => props.sidebarVisible && !disabled(),
+    commands: [{ bind: "escape,ctrl+c", title: "Close drawer", group: "Session", run: props.onToggleSidebar }],
   }))
   const contentWidth = createMemo(() => (props.width ?? dimensions().width - props.verticalTabsWidth) - 4)
   const models = createMemo(() => data.location.model.list(location()) ?? [])
@@ -1527,11 +1527,21 @@ export function Session(props: {
         <box
           flexGrow={1}
           minHeight={0}
+          // Below 24 rows the banner, chat frame and prompt frame together leave no room for the
+          // transcript, so the chat drops its frame and the gap keeps a few rows visible.
+          gap={dimensions().height < 24 ? 0 : 1}
           paddingBottom={1}
           paddingLeft={dimensions().width < 44 ? 1 : 2}
           paddingRight={dimensions().width < 44 ? 1 : 2}
         >
           <Show when={session()}>
+            <box
+              flexGrow={1}
+              minHeight={0}
+              {...(dimensions().height < 24
+                ? { border: false }
+                : { ...RoundedPanel({ title: " Chat ", titleColor: theme.text.muted }), borderColor: theme.border.base, paddingLeft: 1, paddingRight: 1 })}
+            >
             <box flexGrow={1} minHeight={0} position="relative">
               <scrollbox
                 ref={(r) => {
@@ -1603,6 +1613,7 @@ export function Session(props: {
                   </text>
                 </box>
               </Show>
+            </box>
             </box>
             <box flexShrink={0}>
               <Show when={!composer.open && !disabled() && queuedPrompts().length > 0}>

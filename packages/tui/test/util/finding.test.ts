@@ -18,6 +18,7 @@ describe("util.finding", () => {
   test("narrows a finding from tool metadata", () => {
     const finding = {
       id: "fnd_1",
+      sessionID: "ses_1",
       title: "Off-by-one",
       severity: "high",
       status: "suspected",

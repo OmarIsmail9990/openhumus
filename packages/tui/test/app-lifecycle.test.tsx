@@ -495,13 +495,13 @@ test("vertical session tabs switch to horizontal below readable content width", 
     },
   })
   await setup.ready
-  await setup.waitForFrame((frame) => frame.split("\n")[1].slice(0, 42).includes(session.title))
+  // The banner takes the top row, so the vertical rail's first tab title sits just below it.
+  await setup.waitForFrame((frame) => frame.split("\n")[2].slice(0, 42).includes(session.title))
 
   setup.resize(100, 30)
-  await setup.waitForFrame((frame) => frame.split("\n")[0].includes(session.title))
-  expect(setup.captureCharFrame()).not.toContain("⌕")
+  await setup.waitForFrame((frame) => frame.split("\n")[1].includes(session.title) && !frame.includes("⌕"))
   setup.resize(120, 30)
-  await setup.waitForFrame((frame) => frame.split("\n")[1].slice(0, 42).includes(session.title))
+  await setup.waitForFrame((frame) => frame.split("\n")[2].slice(0, 42).includes(session.title))
 })
 
 test("narrow vertical session tabs collapse to a compact rail with the terminal", async () => {
@@ -533,13 +533,12 @@ test("narrow vertical session tabs collapse to a compact rail with the terminal"
     },
   })
   await setup.ready
-  await setup.waitForFrame((frame) => frame.split("\n")[1].slice(0, 10).trim() === "⌕")
+  await setup.waitForFrame((frame) => frame.split("\n")[2].includes("⌕"))
 
   setup.resize(68, 30)
-  await setup.waitForFrame((frame) => frame.split("\n")[0].includes(session.title))
-  expect(setup.captureCharFrame()).not.toContain("⌕")
+  await setup.waitForFrame((frame) => frame.split("\n")[0].includes(session.title) && !frame.includes("⌕"))
   setup.resize(80, 30)
-  await setup.waitForFrame((frame) => frame.split("\n")[1].slice(0, 10).trim() === "⌕")
+  await setup.waitForFrame((frame) => frame.split("\n")[2].includes("⌕"))
 })
 
 test("automatic rename refreshes the displayed title before settling, even without a renamed event", async () => {
@@ -595,7 +594,11 @@ test("automatic rename refreshes the displayed title before settling, even witho
 
     session.title = "Simplify compiler parsing"
     response.resolve(new Response(null, { status: 204 }))
-    await setup.waitForFrame((frame) => frame.includes(session.title), { maxPasses: 60 })
+    // The banner shows the new title as soon as the session refreshes; the tab rail trails a
+    // frame behind, so wait for the old title to leave before asserting it is gone.
+    await setup.waitForFrame((frame) => frame.includes(session.title) && !frame.includes("Compiler cleanup"), {
+      maxPasses: 60,
+    })
     expect(setup.captureCharFrame()).not.toContain("Compiler cleanup")
   } finally {
     response.resolve(new Response(null, { status: 204 }))
